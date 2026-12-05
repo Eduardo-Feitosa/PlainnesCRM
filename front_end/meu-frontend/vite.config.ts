@@ -12,7 +12,6 @@ const removeCssSourceMappingUrl = () => ({
   },
 });
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
@@ -21,6 +20,12 @@ export default defineConfig({
   build: {
     cssMinify: true,
     sourcemap: false,
+  },
+  server: {
+    host: true,
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
   },
   css: {
     devSourcemap: false,

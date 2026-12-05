@@ -1,7 +1,5 @@
-// Importa a conexão com o banco de dados (pool)
 const conexao = require('../config/database');
 
-// Helper de segurança: formata DECIMAL(10,2) do MySQL como Number float com 2 casas
 function formatarDecimal(valor)
 {
     if (valor === null || valor === undefined || valor === '') return null;
@@ -10,7 +8,6 @@ function formatarDecimal(valor)
     return Number(n.toFixed(2));
 }
 
-// Helper normaliza strings vazias em NULL (bom para colunas NOT NULL futuras)
 function normaliza(s)
 {
     if (s === null || s === undefined) return null;
@@ -44,16 +41,10 @@ function normalizarDataVendaModel(dataVenda)
             return `${yyyy}-${mm}-${dd}`;
         }
     }
-    catch (_) { /* ignore */ }
+    catch (_) {  }
     return null;
 }
 
-// ============================================
-// DETECÇÃO DE COLUNAS OPCIONAIS (anti-erro 1054 Unknown column)
-// Usa INFORMATION_SCHEMA para verificar se a coluna existe antes de SELECT.
-// Se não existir, retorna literal fallback em vez de crashar.
-// Cache em memória para não fazer a consulta toda hora.
-// ============================================
 let colunasVendaCache = null;
 
 async function colunasVendaExistem(forceRefresh = false)
@@ -78,7 +69,6 @@ function projs(colsSet)
     const f = (nome, fallback) =>
     {
         if (colsSet.has(nome.toLowerCase())) return `v.${nome}`;
-        // Já vem com alias embutido pra não duplicar AS
         return `${fallback} AS ${nome}`;
     };
     return {
@@ -89,7 +79,6 @@ function projs(colsSet)
 
 const modeloVenda =
 {
-    // Lista todas as vendas do USUÁRIO LOGADO (scoped), com inner join dados básicos cliente + itens agregados
     listarTodos: async (usuarioId) =>
     {
         const cols = await colunasVendaExistem();
@@ -154,7 +143,6 @@ const modeloVenda =
         return vendas;
     },
 
-    // Busca uma venda por ID (scoped por usuário), incluindo seus itens com dados do produto
     buscarPorId: async (id, usuarioId) =>
     {
         const cols = await colunasVendaExistem();
@@ -210,8 +198,7 @@ const modeloVenda =
         return venda;
     },
 
-    // Cria uma venda (o Controller já garantiu valorTotal e quantidade calculados a partir dos itens)
-    criar: async (usuarioId, dados) =>
+    criar: async (usuarioId, dados, conex = conexao) =>
     {
         const {
             clienteId,
@@ -242,12 +229,11 @@ const modeloVenda =
 
         const placeholders = colunas.map(() => '?').join(', ');
         const sql = `INSERT INTO venda (${colunas.join(', ')}) VALUES (${placeholders})`;
-        const [resultado] = await conexao.query(sql, params);
+        const [resultado] = await conex.query(sql, params);
         return resultado.insertId;
     },
 
-    // Atualiza CABEÇA de venda (não mexe nos itens)
-    atualizar: async (id, usuarioId, dados) =>
+    atualizar: async (id, usuarioId, dados, conex = conexao) =>
     {
         const {
             clienteId,
@@ -281,21 +267,19 @@ const modeloVenda =
         params.push(id, usuarioId);
 
         const sql = `UPDATE venda SET ${sets.join(', ')} WHERE id = ? AND usuarioId = ?`;
-        const [resultado] = await conexao.query(sql, params);
+        const [resultado] = await conex.query(sql, params);
         return resultado.affectedRows > 0;
     },
 
-    // Deleta cabeça de venda (itens geralmente deletados em cascade/separado antes)
-    deletar: async (id, usuarioId) =>
+    deletar: async (id, usuarioId, conex = conexao) =>
     {
-        const [resultado] = await conexao.query(
+        const [resultado] = await conex.query(
             'DELETE FROM venda WHERE id = ? AND usuarioId = ?',
             [id, usuarioId]
         );
         return resultado.affectedRows > 0;
     },
 
-    // Utilitário: pool para quem quiser transactions (vamos expor conexao pra controller criar transaction)
     conexao,
 };
 

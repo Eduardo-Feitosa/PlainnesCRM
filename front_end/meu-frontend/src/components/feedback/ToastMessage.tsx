@@ -1,10 +1,6 @@
 import React, { useEffect } from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const Toast = styled.div<{ $variant: 'success' | 'error' | 'info'; $show: boolean }>`
   position: fixed;
   top: 1.25rem;
@@ -48,10 +44,6 @@ const Text = styled.span`
   line-height: 1.35;
 `;
 
-// ============================================
-// TIPOS
-// ============================================
-
 export type ToastVariant = 'success' | 'error' | 'info';
 
 export interface ToastMessageProps {
@@ -61,10 +53,6 @@ export interface ToastMessageProps {
   onClose: () => void;
   duration?: number;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const ToastMessage: React.FC<ToastMessageProps> = ({
   variant = 'success',

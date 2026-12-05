@@ -2,15 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
 
-// Importe suas imagens (ajuste os caminhos conforme sua pasta)
 import logo from '../assets/Logotipo.png';
-import imgApresentacao from '../assets/Apresentacao.png';
-import imgSobre from '../assets/Sobre.png';
-import imgCardsSection from '../assets/imgCardsSection.png';
+import imgApresentacao from '../assets/Apresentacao.webp';
+import imgSobre from '../assets/Sobre.webp';
+import imgCardsSection from '../assets/imgCardsSection.webp';
 
-// ============================================
-// ANIMAÇÕES
-// ============================================
 const fadeInLeft = keyframes`
   from { opacity: 0; transform: translateX(-100px); }
   to { opacity: 1; transform: translateX(0); }
@@ -26,18 +22,12 @@ const fadeIn = keyframes`
   to { opacity: 1; }
 `;
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
-// ---- Container geral da página ----
 const PageContainer = styled.div`
   width: 100%;
   overflow-x: hidden;
   font-family: 'Inter', sans-serif;
 `;
 
-// ---- HEADER ----
 const Header = styled.header`
   display: flex;
   justify-content: space-between;
@@ -141,7 +131,6 @@ const ButtonSecondary = styled.button<{ $isHovered: boolean }>`
   transform: ${({ $isHovered }) => ($isHovered ? 'scale(1.02)' : 'scale(1)')};
 `;
 
-// ---- SEÇÃO APRESENTAÇÃO ----
 const SectionApresentacao = styled.section`
   display: flex;
   align-items: center;
@@ -234,7 +223,6 @@ const ImagemApresentacao = styled.img<{ $isVisible: boolean }>`
   animation: ${({ $isVisible }) => ($isVisible ? fadeIn : 'none')} 1.2s ease-out 0.4s both;
 `;
 
-// ---- SEÇÃO SOBRE ----
 const SectionSobre = styled.section`
   display: flex;
   align-items: center;
@@ -295,7 +283,6 @@ const SobreImage = styled.img`
   border-radius: 12px;
 `;
 
-// ---- SEÇÃO BENEFÍCIOS ----
 const SectionBeneficios = styled.section`
   width: 100vw;
   margin-left: calc(-50vw + 50%);
@@ -359,8 +346,6 @@ const CardTexto = styled.p`
   margin: 0;
 `;
 
-// ---- SEÇÃO FEEDBACKS (placeholder) ----
-// ---- RODAPÉ ----
 const Footer = styled.footer`
   width: 100vw;
   margin-left: calc(-50vw + 50%);
@@ -373,23 +358,16 @@ const Footer = styled.footer`
   font-weight: bold; 
 `;
 
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 const Landing = () => {
-  // Estados para animações
   const [isVisible, setIsVisible] = useState(false);
-  // Estados para hover dos botões do header
   const [isHoveredBtn1, setIsHoveredBtn1] = useState(false);
   const [isHoveredBtn2, setIsHoveredBtn2] = useState(false);
-  // Estado para hover do botão "Começar Agora"
   const [isHoveredCta, setIsHoveredCta] = useState(false);
 
   useEffect(() => {
     setIsVisible(true);
   }, []);
 
-  // Dados dos cards de benefícios
   const beneficios = [
     { id: 1, texto: 'Organização do seu negocio' },
     { id: 2, texto: 'Conhecer seus clientes' },
@@ -399,10 +377,9 @@ const Landing = () => {
 
   return (
     <PageContainer>
-      {/* ===== HEADER ===== */}
       <Header>
 
-        <Logo src={logo} alt="Logotipo Plainness CRM" />
+        <Logo src={logo} alt="Logotipo Plainness CRM" width={222} height={27} />
         
         <Nav>
           <NavList>
@@ -434,7 +411,6 @@ const Landing = () => {
         </ButtonsContainer>
       </Header>
 
-      {/* ===== SEÇÃO APRESENTAÇÃO ===== */}
       <SectionApresentacao>
 
         <TextContainer>
@@ -463,12 +439,13 @@ const Landing = () => {
               src={imgApresentacao}
               alt="Apresentação da plataforma CRM"
               $isVisible={isVisible}
+              width={753}
+              height={502}
             />
           </ImageWrapper>
         </ImageContainer>
       </SectionApresentacao>
 
-      {/* ===== SEÇÃO SOBRE ===== */}
       <SectionSobre id="sobre">
 
         <SobreTextContainer>
@@ -488,17 +465,30 @@ const Landing = () => {
         </SobreTextContainer>
         
         <SobreImageWrapper>
-          <SobreImage src={imgSobre} alt="Sobre a plataforma PlainnessCRM" />
+          <SobreImage
+            src={imgSobre}
+            alt="Sobre a plataforma PlainnessCRM"
+            width={1100}
+            height={878}
+            loading="lazy"
+            decoding="async"
+          />
         </SobreImageWrapper>
 
       </SectionSobre>
 
-      {/* ===== SEÇÃO BENEFÍCIOS ===== */}
       <SectionBeneficios id="beneficios">
         <BeneficiosTitulo>Benefícios</BeneficiosTitulo>
 
         <BeneficiosImageContainer>
-          <BeneficiosImage src={imgCardsSection} alt="Imagem de benefícios" />
+          <BeneficiosImage
+            src={imgCardsSection}
+            alt="Imagem de benefícios"
+            width={916}
+            height={742}
+            loading="lazy"
+            decoding="async"
+          />
         </BeneficiosImageContainer>
         
         <CardsContainer>
@@ -510,7 +500,6 @@ const Landing = () => {
         </CardsContainer>
       </SectionBeneficios>
 
-      {/* ===== RODAPÉ ===== */}
       <Footer>
         &copy; 2026 Plainness CRM - Todos os direitos reservados.
       </Footer>

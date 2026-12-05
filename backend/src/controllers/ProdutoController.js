@@ -2,15 +2,7 @@ const modeloProduto = require('../models/Produto');
 const Joi = require('joi');
 const { enviarCSV, limparLinhaSegura, formatarDinheiroBR } = require('../utils/csv');
 
-// ============================================
-// HELPERS DE MENSAGEM PADRONIZADA
-// ============================================
-
 const msgVazio = (campo) => ({ 'any.required': `campo ${campo} não pode ser vazio`, 'string.empty': `campo ${campo} não pode ser vazio`, 'number.base': `campo ${campo} não pode ser vazio` });
-
-// ============================================
-// 1. SCHEMAS DE VALIDAÇÃO (JOI)
-// ============================================
 
 const esquemaCriarProduto = Joi.object
 ({
@@ -161,10 +153,6 @@ const parseErroFkUsuario = (error) =>
     }
     return null;
 };
-
-// ============================================
-// 2. FUNÇÕES DO CONTROLLER (CRUD)
-// ============================================
 
 const listar = async (req, res) =>
 {

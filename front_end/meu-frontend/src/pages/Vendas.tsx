@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ConfigCard } from '../components/layout/ConfigCard';
@@ -23,10 +24,6 @@ import {
     type ItemVenda,
     type Venda,
 } from '../types/venda';
-
-// ============================================
-// HELPERS
-// ============================================
 
 const mensagemErroApi = (data: ErroApi | any, fallback: string): string =>
 {
@@ -52,7 +49,7 @@ const normalizarVenda = (x: any): Venda =>
         clienteTelefone: raw.clienteTelefone ?? null,
         clienteEmail: raw.clienteEmail ?? null,
         dataVenda: raw.dataVenda ? String(raw.dataVenda) : '',
-        avaliacao: raw.avaliacao ?? null,
+        avaliacao: raw.avaliacao === null || raw.avaliacao === undefined || raw.avaliacao === '' ? null : Number(raw.avaliacao),
         observacao: raw.observacao ?? null,
         valorTotal: Number(raw.valorTotal ?? 0) || 0,
         quantidade: Number(raw.quantidade ?? itensRaw.length) | 0,
@@ -79,10 +76,6 @@ const toneStatusVenda = (s: string | null | undefined) =>
     if (v.includes('andamento') || v.includes('pend')) return 'warning';
     return 'neutral';
 };
-
-// ============================================
-// STYLED COMPONENTS
-// ============================================
 
 const ToolbarRow = styled.div`
   display: flex;
@@ -252,15 +245,15 @@ const Th = styled.th`
   border-bottom: 1px solid var(--pl-line);
   white-space: nowrap;
 
-  &:nth-child(1) { width: 220px; min-width: 220px; }   /* Cliente */
-  &:nth-child(2) { width: 220px; min-width: 220px; }   /* Produtos (mesma largura do Cliente) */
-  &:nth-child(3) { width: 110px; min-width: 100px; }   /* Qtd. itens */
-  &:nth-child(4) { width: 150px; min-width: 130px; }   /* Valor total */
-  &:nth-child(5) { width: 130px; min-width: 120px; }   /* Data */
-  &:nth-child(6) { width: 130px; min-width: 120px; }   /* Canal */
-  &:nth-child(7) { width: 150px; min-width: 140px; }   /* Status */
-  &:nth-child(8) { width: 130px; min-width: 110px; }   /* Avaliação */
-  &:last-child { width: 150px; min-width: 150px; }     /* Ações */
+  &:nth-child(1) { width: 220px; min-width: 220px; }
+  &:nth-child(2) { width: 220px; min-width: 220px; }
+  &:nth-child(3) { width: 110px; min-width: 100px; }
+  &:nth-child(4) { width: 150px; min-width: 130px; }
+  &:nth-child(5) { width: 130px; min-width: 120px; }
+  &:nth-child(6) { width: 130px; min-width: 120px; }
+  &:nth-child(7) { width: 150px; min-width: 140px; }
+  &:nth-child(8) { width: 130px; min-width: 110px; }
+  &:last-child { width: 150px; min-width: 150px; }
 `;
 
 const ProdutosCell = styled.div`
@@ -461,10 +454,6 @@ const CloseDetails = styled.button`
   &:hover { background: var(--pl-canvas); color: var(--pl-blue); border-color: var(--pl-blue); }
 `;
 
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
-
 const VendasPage: React.FC = () =>
 {
     const { logout } = useAuth();
@@ -482,7 +471,8 @@ const VendasPage: React.FC = () =>
     const [verDetalhes, setVerDetalhes] = useState<Venda | null>(null);
     const [carregandoDetalhes, setCarregandoDetalhes] = useState<boolean>(false);
 
-    const [busca, setBusca] = useState<string>('');
+    const [searchParams] = useSearchParams();
+    const [busca, setBusca] = useState<string>(searchParams.get('busca') ?? '');
     const [statusFiltro, setStatusFiltro] = useState<string>('');
 
     const [toast, setToast] = useState<{ variant: ToastVariant; message: string; visible: boolean }>({
@@ -504,9 +494,6 @@ const VendasPage: React.FC = () =>
         return false;
     }, [logout]);
 
-    // ============================================
-    // CARREGAR LISTA
-    // ============================================
     const carregarVendas = useCallback(async () =>
     {
         setCarregando(true);
@@ -530,9 +517,6 @@ const VendasPage: React.FC = () =>
 
     useEffect(() => { carregarVendas(); }, [carregarVendas]);
 
-    // ============================================
-    // FILTRAR (blindado contra valores ruins que causam tela branca)
-    // ============================================
     const filtrados = useMemo(() =>
     {
         try
@@ -568,7 +552,6 @@ const VendasPage: React.FC = () =>
         }
         catch (_err)
         {
-            // Se algo explodir no filtro, retorna lista crua sem filtrar (nunca tela branca)
             console.warn('[Vendas] filtro com erro, retornando lista original.', _err);
             return vendas.filter((v) =>
                 !statusFiltro || String(v.statusVenda || '') === String(statusFiltro)
@@ -576,9 +559,6 @@ const VendasPage: React.FC = () =>
         }
     }, [busca, vendas, statusFiltro]);
 
-    // ============================================
-    // AÇÃO EXPORTAR CSV (via backend)
-    // ============================================
     const [exportandoCSV, setExportandoCSV] = useState(false);
     const exportarCSV = useCallback(async () =>
     {
@@ -597,7 +577,7 @@ const VendasPage: React.FC = () =>
             if (err?.sessaoInvalida || (err?.erro && /sessão inválida/i.test(String(err.erro))))
             {
                 exibirToast('error', err?.erro || 'Sessão inválida. Saia e entre novamente.');
-                try { logout(); } catch (_) { /* ignore */ }
+                try { logout(); } catch (_) {  }
                 return;
             }
             console.error(err);
@@ -609,9 +589,6 @@ const VendasPage: React.FC = () =>
         }
     }, [exportarCSVVendas, exibirToast, logout, filtrados]);
 
-    // ============================================
-    // AÇÕES CRUD
-    // ============================================
     const handleSubmit = useCallback(async (payload: Record<string, unknown>) =>
     {
         setSubmitting(true);
@@ -716,9 +693,6 @@ const VendasPage: React.FC = () =>
         }
     }, [tratarErro401, exibirToast]);
 
-    // ============================================
-    // RENDER
-    // ============================================
     return (
         <>
             <PageHeader

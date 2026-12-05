@@ -47,10 +47,6 @@ const autenticar = async (req, res, next) =>
             });
         }
 
-        // HARDENING SEGURANÇA ROLE: usuário criado fora do cadastro / legado
-        // tem role NULL no banco? Bloqueia com mensagem amigável 401.
-        // Nunca deixamos passar req.usuario sem papel válido (evita falha de
-        // "usuário inserido por SQL fora do site consegue logar").
         let roleNormalizado = normalizarRole(usuarioExiste.role);
         if (!roleNormalizado)
         {
@@ -87,4 +83,13 @@ const autenticar = async (req, res, next) =>
     }
 };
 
-module.exports = { autenticar, ROLES_VALIDOS, normalizarRole };
+const apenasAdmin = (req, res, next) =>
+{
+    if (!req.usuario || req.usuario.role !== 'admin')
+    {
+        return res.status(403).json({ erro: 'Acesso restrito ao administrador' });
+    }
+    next();
+};
+
+module.exports = { autenticar, apenasAdmin, ROLES_VALIDOS, normalizarRole };

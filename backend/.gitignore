@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 dist/
 build/
+# E-mails gerados em dry-run pelo agendador de relatorios
+outbox/

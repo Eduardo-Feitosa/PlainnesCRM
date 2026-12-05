@@ -4,6 +4,16 @@ import styled from 'styled-components';
 import { useAuth } from '../contexts/AuthContext';
 import { ToastMessage, type ToastVariant } from '../components/feedback/ToastMessage';
 import { buscarMetricsDashboard, type DashboardMetrics } from '../services/dashboard';
+import {
+    buscarAnaliseClientes, buscarAnaliseGeral, buscarAnaliseProdutos, buscarAnaliseVendas,
+    type AnaliseClientes, type AnaliseGeral, type AnaliseProdutos, type AnaliseVendas,
+} from '../services/analise';
+import AbasDashboard from '../components/dashboard/AbasDashboard';
+import { type PaginaDashboard } from '../components/dashboard/paginasDashboard';
+import AbaGeral from '../components/dashboard/AbaGeral';
+import AbaClientes from '../components/dashboard/AbaClientes';
+import AbaProdutos from '../components/dashboard/AbaProdutos';
+import AbaVendas from '../components/dashboard/AbaVendas';
 import type { ErroApi } from '../services/vendas';
 
 const mensagemErroApi = (data: ErroApi | any, fallback: string): string =>
@@ -17,10 +27,6 @@ const mensagemErroApi = (data: ErroApi | any, fallback: string): string =>
     }
     return fallback;
 };
-
-// ============================================
-// STYLED COMPONENTS
-// ============================================
 
 const Eyebrow = styled.div`
   font-size: 0.68rem;
@@ -134,10 +140,6 @@ const SkeletonBar = styled.span<{ $w?: string }>`
   }
 `;
 
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
-
 const Dashboard: React.FC = () =>
 {
     const navigate = useNavigate();
@@ -156,6 +158,14 @@ const Dashboard: React.FC = () =>
         visible: false,
     });
 
+    const [ pagina, setPagina ] = useState<PaginaDashboard>('geral');
+
+    const [ dadosGeral, setDadosGeral ] = useState<AnaliseGeral | null>(null);
+    const [ dadosClientes, setDadosClientes ] = useState<AnaliseClientes | null>(null);
+    const [ dadosProdutos, setDadosProdutos ] = useState<AnaliseProdutos | null>(null);
+    const [ dadosVendas, setDadosVendas ] = useState<AnaliseVendas | null>(null);
+    const [ paginasComErro, setPaginasComErro ] = useState<Record<string, boolean>>({});
+
     const exibirToast = useCallback((variant: ToastVariant, message: string) =>
     {
         setToast({ variant, message, visible: true });
@@ -171,7 +181,7 @@ const Dashboard: React.FC = () =>
         }
         if (d && typeof d === 'object' && typeof d.erro === 'string' && /sess(o|ã)o inv(a|á)lida/i.test(d.erro))
         {
-            try { logout(); } catch (_) { /* ignore */ }
+            try { logout(); } catch (_) {  }
             navigate('/login', { replace: true });
             return true;
         }
@@ -207,12 +217,83 @@ const Dashboard: React.FC = () =>
 
     useEffect(() => { carregarMetrics(); }, [ carregarMetrics ]);
 
+    const dadosDaPagina =
+        pagina === 'geral'    ? dadosGeral    :
+        pagina === 'clientes' ? dadosClientes :
+        pagina === 'produtos' ? dadosProdutos :
+                                dadosVendas;
+
+    const carregandoAnalise = dadosDaPagina === null && !paginasComErro[pagina];
+
+    const erroDaPagina = paginasComErro[pagina] === true;
+
+    useEffect(() =>
+    {
+        if (dadosDaPagina !== null || paginasComErro[pagina]) return;
+
+        let ativo = true;
+
+        const carregar = async () =>
+        {
+            try
+            {
+                if (pagina === 'geral')
+                {
+                    const r = await buscarAnaliseGeral();
+                    if (ativo) setDadosGeral(r);
+                }
+                else if (pagina === 'clientes')
+                {
+                    const r = await buscarAnaliseClientes();
+                    if (ativo) setDadosClientes(r);
+                }
+                else if (pagina === 'produtos')
+                {
+                    const r = await buscarAnaliseProdutos();
+                    if (ativo) setDadosProdutos(r);
+                }
+                else
+                {
+                    const r = await buscarAnaliseVendas();
+                    if (ativo) setDadosVendas(r);
+                }
+            }
+            catch (err: any)
+            {
+                if (!ativo) return;
+                setPaginasComErro((atual) => ({ ...atual, [pagina]: true }));
+                if (tratarErro401(err)) return;
+                console.error(err);
+                exibirToast('error', mensagemErroApi(err, 'Erro ao carregar os gráficos do dashboard.'));
+            }
+        };
+
+        carregar();
+
+        return () => { ativo = false; };
+    }, [ pagina, dadosDaPagina, paginasComErro, exibirToast, tratarErro401 ]);
+
     const formatarNumeroBR = (n: number): string =>
     {
         const num = Number.isFinite(n) ? n : 0;
         try { return new Intl.NumberFormat('pt-BR').format(num); }
         catch (_) { return String(Math.round(num)); }
     };
+
+    const irParaClientes = useCallback((nome: string) =>
+    {
+        navigate(`/clientes?busca=${encodeURIComponent(nome)}`);
+    }, [ navigate ]);
+
+    const irParaProdutos = useCallback((nome: string) =>
+    {
+        navigate(`/produtos?busca=${encodeURIComponent(nome)}`);
+    }, [ navigate ]);
+
+    const irParaVendas = useCallback((termo: string) =>
+    {
+        navigate(`/vendas?busca=${encodeURIComponent(termo)}`);
+    }, [ navigate ]);
 
     const cards = [
         {
@@ -243,6 +324,8 @@ const Dashboard: React.FC = () =>
                 Acompanhe em tempo real os principais números da sua operação.
             </PageSubtitle>
 
+            <AbasDashboard paginaAtual={pagina} onTrocarPagina={setPagina} />
+
             <MetricsGrid>
                 {cards.map((c) => (
                     <MetricCard key={c.label} $accent={c.accent} aria-label={`${c.label}: ${c.valor}`}>
@@ -262,6 +345,44 @@ const Dashboard: React.FC = () =>
                     </MetricCard>
                 ))}
             </MetricsGrid>
+
+            {pagina === 'geral' && (
+                <AbaGeral
+                    dados={dadosGeral}
+                    carregando={carregandoAnalise}
+                    erro={erroDaPagina}
+                    onVerCliente={irParaClientes}
+                    onVerProduto={irParaProdutos}
+                    onVerVenda={irParaVendas}
+                />
+            )}
+
+            {pagina === 'clientes' && (
+                <AbaClientes
+                    dados={dadosClientes}
+                    carregando={carregandoAnalise}
+                    erro={erroDaPagina}
+                    onVerCliente={irParaClientes}
+                />
+            )}
+
+            {pagina === 'produtos' && (
+                <AbaProdutos
+                    dados={dadosProdutos}
+                    carregando={carregandoAnalise}
+                    erro={erroDaPagina}
+                    onVerProduto={irParaProdutos}
+                />
+            )}
+
+            {pagina === 'vendas' && (
+                <AbaVendas
+                    dados={dadosVendas}
+                    carregando={carregandoAnalise}
+                    erro={erroDaPagina}
+                    onVerVenda={irParaVendas}
+                />
+            )}
 
             <ToastMessage
                 variant={toast.variant}

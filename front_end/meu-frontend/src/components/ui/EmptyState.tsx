@@ -1,10 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const Wrapper = styled.div`
   padding: 3.5rem 2rem;
   display: flex;
@@ -41,20 +37,12 @@ const Description = styled.p`
   font-family: 'Inter', sans-serif;
 `;
 
-// ============================================
-// TIPOS
-// ============================================
-
 interface EmptyStateProps
 {
     icon?: React.ReactNode;
     title: string;
     description?: string;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const EmptyState: React.FC<EmptyStateProps> = ({ icon, title, description }) =>
 {

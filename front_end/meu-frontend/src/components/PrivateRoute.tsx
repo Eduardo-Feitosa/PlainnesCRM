@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 {
-  const { autenticado, carregando } = useAuth();
+  const { autenticado, usuario, carregando } = useAuth();
   const location = useLocation();
 
   if (carregando)
@@ -15,6 +15,11 @@ const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   if (!autenticado)
   {
     return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (usuario?.role === 'admin' && location.pathname !== '/configuracoes')
+  {
+    return <Navigate to="/admin/usuarios" replace />;
   }
 
   return <>{children}</>;

@@ -1,10 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const Card = styled.section`
   background: #fff;
   border: 1px solid var(--pl-line);
@@ -12,6 +8,8 @@ const Card = styled.section`
   padding: 1.5rem;
   box-shadow: 0 18px 45px -40px rgba(27, 26, 74, 0.55);
   height: fit-content;
+  min-width: 0;
+  overflow-wrap: anywhere;
 `;
 
 const CardHeader = styled.div<{ $noDivider?: boolean }>`
@@ -27,6 +25,7 @@ const CardHeader = styled.div<{ $noDivider?: boolean }>`
 
 const CardTitle = styled.h3`
   margin: 0;
+  min-width: 0;
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--pl-navy);
@@ -38,11 +37,8 @@ const CardBody = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  min-width: 0;
 `;
-
-// ============================================
-// TIPOS
-// ============================================
 
 interface ConfigCardProps {
   title: string;
@@ -52,10 +48,6 @@ interface ConfigCardProps {
   className?: string;
   style?: React.CSSProperties;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const ConfigCard: React.FC<ConfigCardProps> = ({
   title,

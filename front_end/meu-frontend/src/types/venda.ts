@@ -21,7 +21,7 @@ export interface Venda
     clienteTelefone?: string | null;
     clienteEmail?: string | null;
     dataVenda: string;
-    avaliacao: string | null;
+    avaliacao: number | null;
     observacao: string | null;
     valorTotal: number;
     quantidade: number;
@@ -42,6 +42,15 @@ export interface VendaFormValues
     statusVenda: StatusVenda | string;
     itens: ItemVenda[];
 }
+
+export const AVALIACAO_OPCOES: { value: string; label: string }[] = [
+    { value: '', label: 'Sem avaliação' },
+    { value: '1', label: '1' },
+    { value: '2', label: '2' },
+    { value: '3', label: '3' },
+    { value: '4', label: '4' },
+    { value: '5', label: '5' },
+];
 
 export const STATUS_VENDA_OPCOES: { value: StatusVenda; label: StatusVenda }[] = [
     { value: 'Pendente', label: 'Pendente' },

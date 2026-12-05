@@ -9,10 +9,6 @@ const {
     formatarDinheiroBR,
 } = require('../utils/csv');
 
-// ============================================
-// HELPERS DE FILTRO (prioridade: IDS da tela front)
-// ============================================
-
 function extrairIdsFiltrados(req)
 {
     if (!req) return null;
@@ -50,10 +46,6 @@ function validarSessao(req, res)
     }
     return req.usuario.id;
 }
-
-// ============================================
-// HELPERS DE ERRO COMPARTILHADOS
-// ============================================
 
 function parseErroFkUsuario(error)
 {
@@ -109,10 +101,6 @@ function parseErroFkVenda(error)
     }
     return null;
 }
-
-// ============================================
-// 1. EXPORTAR CLIENTES
-// ============================================
 
 const exportarClientesCSV = async (req, res) =>
 {
@@ -191,10 +179,6 @@ const exportarClientesCSV = async (req, res) =>
     }
 };
 
-// ============================================
-// 2. EXPORTAR PRODUTOS
-// ============================================
-
 const exportarProdutosCSV = async (req, res) =>
 {
     try
@@ -270,10 +254,6 @@ const exportarProdutosCSV = async (req, res) =>
         res.status(500).json({ erro: 'Erro interno ao gerar CSV de produtos' });
     }
 };
-
-// ============================================
-// 3. EXPORTAR VENDAS
-// ============================================
 
 const exportarVendasCSV = async (req, res) =>
 {

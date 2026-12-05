@@ -1,14 +1,10 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const FieldWrapper = styled.div<{ $fullWidth?: boolean }>`
   width: 100%;
   max-width: ${({ $fullWidth }) => ($fullWidth ? '100%' : '500px')};
-  flex: 1 1 260px;
+  flex: 1 1 0;
 `;
 
 const FieldLabel = styled.label`
@@ -62,10 +58,6 @@ const HelperText = styled.div`
   font-family: 'Inter', sans-serif;
 `;
 
-// ============================================
-// TIPOS
-// ============================================
-
 export interface SelectOption {
   value: string;
   label: string;
@@ -81,10 +73,6 @@ export interface FormSelectProps
   options: SelectOption[];
   placeholder?: string;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const FormSelect: React.FC<FormSelectProps> = ({
   label,

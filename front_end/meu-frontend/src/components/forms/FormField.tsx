@@ -1,21 +1,18 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const FieldWrapper = styled.div<{ $fullWidth?: boolean }>`
   width: 100%;
   max-width: ${({ $fullWidth }) => ($fullWidth ? '100%' : '500px')};
-  flex: 1 1 260px;
+  flex: 1 1 0;
+  min-width: 0;
 `;
 
 const FieldLabel = styled.label`
   display: block;
   font-weight: 600;
   font-size: 0.875rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.3rem;
   color: var(--pl-navy);
   font-family: 'Inter', sans-serif;
 
@@ -75,7 +72,7 @@ const SuffixWrapper = styled.div`
 const ErrorText = styled.div`
   color: var(--pl-coral-dark);
   font-size: 0.75rem;
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
   font-weight: 500;
   font-family: 'Inter', sans-serif;
 `;
@@ -83,14 +80,10 @@ const ErrorText = styled.div`
 const HelperText = styled.div`
   color: var(--pl-muted);
   font-size: 0.75rem;
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
   font-weight: 500;
   font-family: 'Inter', sans-serif;
 `;
-
-// ============================================
-// TIPOS
-// ============================================
 
 export interface FormFieldProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
@@ -101,10 +94,6 @@ export interface FormFieldProps
   fullWidth?: boolean;
   suffix?: React.ReactNode;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const FormField: React.FC<FormFieldProps> = ({
   label,

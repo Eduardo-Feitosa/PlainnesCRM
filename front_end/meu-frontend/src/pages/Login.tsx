@@ -2,11 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { useAuth, type UsuarioDados } from '../contexts/AuthContext';
-// import logo PNG com Vite ?inline → EMBUTIDO como base64 no bundle
-// (0ms de carregamento, 0 requisições HTTP, idêntico ao arquivo original)
 import logo from '../assets/LogotipoLogin.png?inline';
 
-const API_URL = 'http://localhost:3000/api';
+import { API_URL } from '../config/api';
 
 const PageWrapper = styled.div`
   position: relative;
@@ -232,7 +230,8 @@ const Login = () => {
       alert(dados.mensagem || 'Login realizado com sucesso!');
 
       const from = (location.state as { from?: { pathname?: string } })?.from?.pathname;
-      navigate(from || '/dashboard', { replace: true });
+      const destinoPadrao = usuarioDados.role === 'admin' ? '/admin/usuarios' : '/dashboard';
+      navigate(from || destinoPadrao, { replace: true });
     } catch (erro: any) {
       setErro(erro.message);
     }
@@ -283,6 +282,9 @@ const Login = () => {
 
         <RegisterText>
           Não tem uma conta? <StyledLink to="/cadastro">cadastre-se</StyledLink>
+        </RegisterText>
+         <RegisterText>
+          Esqueceu sua senha? <StyledLink to="/RecuperarSenha">clique aqui</StyledLink>
         </RegisterText>
       </Form>
     </PageWrapper>

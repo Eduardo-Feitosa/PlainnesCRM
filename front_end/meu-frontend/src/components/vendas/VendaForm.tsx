@@ -10,6 +10,7 @@ import type { Cliente } from '../../types/cliente';
 import type { Produto } from '../../types/produto';
 import {
     CANAIS_VENDA_OPCOES,
+    AVALIACAO_OPCOES,
     STATUS_VENDA_OPCOES,
     type ItemVenda,
     type Venda,
@@ -252,13 +253,6 @@ const AddItemBtn = styled.button<{ $disabled?: boolean }>`
   }
 `;
 
-// ============================================================================
-// Wrapper ESTÁVEL para a linha de itens.
-// Reserva um espaço FIXO abaixo do input/label.
-// Assim, quando o texto de erro VERMELHO aparece (ex: "preço unitário deve ser
-// maior que zero"), ele ocupa a área RESERVADA — sem aumentar altura total do
-// container, sem "empurrar" os inputs para cima e sem fazer o botão descer.
-// ============================================================================
 const StableItemCol = styled.div<{ $grow?: 1 | 2; $basis?: string; $minW?: number; $padBot?: number }>`
   flex: ${({ $grow = 1 }) => ($grow)} 1 ${({ $basis = '220px' }) => $basis};
   min-width: ${({ $minW = 180 }) => $minW}px;
@@ -269,8 +263,6 @@ const StableItemCol = styled.div<{ $grow?: 1 | 2; $basis?: string; $minW?: numbe
   box-sizing: border-box;
 `;
 
-// Versão do StableItemCol ESPECÍFICA para o autocomplete de PRODUTO:
-// ele tem texto extra "Selecionado: X" além do erro.
 const StableProdutoCol = styled.div`
   flex: 2 1 440px;
   min-width: 280px;
@@ -281,7 +273,6 @@ const StableProdutoCol = styled.div`
   box-sizing: border-box;
 `;
 
-// Coluna do botão: mesmo padding-bottom de reserva para ficar baseline-aligned
 const StableBtnCol = styled.div`
   flex: 0 0 auto;
   min-width: 180px;
@@ -293,9 +284,6 @@ const StableBtnCol = styled.div`
   box-sizing: border-box;
 `;
 
-// Espaço vazio no topo da coluna do botão, com a MESMA ALTURA do <label> dos
-// outros campos (FieldLabel = fonte 0.875rem + margin-bottom 0.4rem ≈ 18/20px).
-// Faz com que o topo do botão alinhe com o topo dos inputs.
 const LabelSpacer = styled.div`
   height: calc(0.875rem + 0.4rem);
   min-height: calc(0.875rem + 0.4rem);
@@ -353,12 +341,10 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
     const [values, setValues] = useState<VendaFormValues>(emptyValues);
     const [errors, setErrors] = useState<Errors>({});
 
-    // cliente autocomplete
     const [clienteQuery, setClienteQuery] = useState('');
     const [clienteAberto, setClienteAberto] = useState(false);
     const clienteWrapRef = useRef<HTMLDivElement | null>(null);
 
-    // novo item autocomplete produto
     const [produtoQuery, setProdutoQuery] = useState('');
     const [produtoAberto, setProdutoAberto] = useState(false);
     const [novoProdutoId, setNovoProdutoId] = useState<number | null>(null);
@@ -367,7 +353,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
 
     const produtoWrapRef = useRef<HTMLDivElement | null>(null);
 
-    // listas
     const [clientes, setClientes] = useState<Cliente[]>([]);
     const [produtos, setProdutos] = useState<Produto[]>([]);
     const [carregandoListas, setCarregandoListas] = useState(false);
@@ -398,7 +383,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
                 id: initialValue.id,
                 clienteId: initialValue.clienteId ?? null,
                 dataVenda: initialValue.dataVenda ? String(initialValue.dataVenda).slice(0, 10) : dataHojeISO(),
-                avaliacao: initialValue.avaliacao ?? '',
+                avaliacao: initialValue.avaliacao === null || initialValue.avaliacao === undefined ? '' : String(initialValue.avaliacao),
                 observacao: (initialValue as any).observacao ?? '',
                 quantidade: Number((initialValue as any).quantidade ?? itensNorm.length) | 0,
                 canal: initialValue.canal ?? '',
@@ -422,7 +407,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         setErrors({});
     }, [initialValue]);
 
-    // fecha autocompletes no clique fora
     useEffect(() =>
     {
         const onDocClick = (e: MouseEvent) =>
@@ -435,7 +419,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         return () => document.removeEventListener('mousedown', onDocClick);
     }, []);
 
-    // Mantém quantidade INTEGER sempre sincronizada com o número real de itens
     useEffect(() =>
     {
         setValues((prev) =>
@@ -488,8 +471,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         setValues((prev) =>
         {
             const novo = { ...prev, [campo]: valor };
-            // Se o usuário está adicionando o primeiro item, já pode apagar o
-            // aviso "vazia sem items"
             const apagarItensVazio = campo === 'itens' && Array.isArray(valor) && valor.length > 0;
             setErrors((err) => ({
                 ...err,
@@ -563,7 +544,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         };
 
         setValues((prev) => ({ ...prev, itens: [...prev.itens, novoItem] }));
-        // Adicionou o 1º item → já limpa automaticamente o aviso de "nenhum item"
         setErrors((prev) => ({
             ...prev,
             itens_vazio: prev.itens?.length ? undefined : undefined,
@@ -573,9 +553,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         limparProdutoSelecionado(true);
     };
 
-    // Validação EM TEMPO REAL do preço unitário: sempre que o usuário digitar
-    // algo VÁLIDO (> 0 e ≤ 2 decimais) e JÁ existir erro, apaga o erro
-    // automaticamente. Chamado tanto no onChange quanto no onBlur.
     const validarPrecoEmTempoReal = (valorAtual: string) =>
     {
         const precoNum = parseMoney(valorAtual);
@@ -608,7 +585,12 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
             const dt = String(v.dataVenda).trim();
             if (dt && !/^\d{4}-\d{2}-\d{2}$/.test(dt)) erros.dataVenda = 'campo data da venda inválido';
         }
-        if (v.avaliacao && v.avaliacao.length > 255) erros.avaliacao = 'campo avaliação pode ter no máximo 255 caracteres';
+        if (v.avaliacao)
+        {
+            const nota = Number(v.avaliacao);
+            if (!Number.isInteger(nota) || nota < 1 || nota > 5)
+                erros.avaliacao = 'campo avaliação precisa ser uma nota de 1 a 5';
+        }
         if (v.observacao && v.observacao.length > 45) erros.observacao = 'campo observações pode ter no máximo 45 caracteres';
         if (v.statusVenda && !STATUS_VALORES.includes(v.statusVenda as any)) erros.statusVenda = 'status da venda inválido';
         if (v.canal && !CANAIS_VALORES.includes(v.canal as any)) erros.canal = 'canal da venda inválido';
@@ -632,7 +614,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         return {
             clienteId: v.clienteId ? Number(v.clienteId) : null,
             dataVenda: v.dataVenda ? dateBRParaISO(v.dataVenda) : null,
-            avaliacao: trimOuNull(v.avaliacao),
+            avaliacao: trimOuNull(v.avaliacao) === null ? null : Number(v.avaliacao),
             observacao: trimOuNull(v.observacao),
             quantidade: Number(v.itens.length) | 0,
             canal: trimOuNull(v.canal) || null,
@@ -754,21 +736,15 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
                     options={STATUS_VENDA_OPCOES}
                     onChange={(e) => setField('statusVenda', e.target.value as any)}
                 />
-                <FormField
+                <FormSelect
                     name="avaliacao"
                     label="Avaliação / Nota"
-                    placeholder="Ex.: 4/5, Excelente, etc."
-                    maxLength={255}
                     value={values.avaliacao}
                     error={errors.avaliacao}
-                    helperText={`${(values.avaliacao ?? '').length} / 255 caracteres`}
+                    helperText="Nota de 1 a 5. Deixe em branco se o cliente não avaliou."
                     fullWidth
+                    options={AVALIACAO_OPCOES}
                     onChange={(e) => setField('avaliacao', e.target.value)}
-                    onBlur={(e) =>
-                    {
-                        if (e.target.value && e.target.value.length <= 255)
-                            setErrors((p) => ({ ...p, avaliacao: undefined }));
-                    }}
                 />
             </Row>
 
@@ -792,7 +768,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
                                 {
                                     limparProdutoSelecionado(false);
                                 }
-                                // Se o usuário selecionou e apagou do input → limpa o erro tb
                                 if (!e.target.value && !novoProdutoId)
                                 {
                                     setErrors((prev) => ({ ...prev, novoProdutoId: undefined }));

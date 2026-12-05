@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import styled from 'styled-components';
+import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusChip, toneForStatus } from '../components/ui/StatusChip';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -12,10 +13,6 @@ import { API_URL } from '../config/api';
 import { formatDateBR, initials } from '../utils/masks';
 import { exportarCSVClientes } from '../services/clientes';
 import type { Cliente, ClienteStatus } from '../types/cliente';
-
-// ============================================
-// STYLED COMPONENTS
-// ============================================
 
 const PrimaryButton = styled.button<{ $variant?: 'primary' | 'ghost' }>`
   min-width: 170px;
@@ -158,15 +155,15 @@ const Th = styled.th`
   white-space: nowrap;
   overflow: hidden;
 
-  &:first-child { width: 210px; } /* Cliente */
-  &:nth-child(2) { width: 210px; } /* Contato */
-  &:nth-child(3) { width: 150px; } /* Instagram */
-  &:nth-child(4) { width: 110px; } /* Estado */
-  &:nth-child(5) { width: 130px; } /* Nascimento */
-  &:nth-child(6) { width: 110px; } /* Cadastro */
-  &:nth-child(7) { width: 130px; } /* Status */
-  &:nth-child(8) { width: auto; min-width: 240px; } /* Descrição */
-  &:last-child { width: 110px; min-width: 110px; } /* Ações */
+  &:first-child { width: 210px; }
+  &:nth-child(2) { width: 210px; }
+  &:nth-child(3) { width: 150px; }
+  &:nth-child(4) { width: 110px; }
+  &:nth-child(5) { width: 130px; }
+  &:nth-child(6) { width: 110px; }
+  &:nth-child(7) { width: 130px; }
+  &:nth-child(8) { width: auto; min-width: 240px; }
+  &:last-child { width: 110px; min-width: 110px; }
 `;
 
 const Td = styled.td`
@@ -336,10 +333,6 @@ const DescricaoVazia = styled.span`
   font-style: italic;
 `;
 
-// ============================================
-// HELPERS
-// ============================================
-
 type StatusFiltro = 'Todos' | 'Ativo' | 'Inativo' | 'Bloqueado';
 
 const normalizarCliente = (raw: any): Cliente =>
@@ -384,10 +377,6 @@ const mensagemErroApi = (data: any, fallback: string): string =>
     return fallback;
 };
 
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
-
 const ClientesPage: React.FC = () =>
 {
     const { token, logout } = useAuth();
@@ -402,7 +391,8 @@ const ClientesPage: React.FC = () =>
     const [paraExcluir, setParaExcluir] = useState<Cliente | null>(null);
     const [excluindo, setExcluindo] = useState<boolean>(false);
 
-    const [busca, setBusca] = useState<string>('');
+    const [searchParams] = useSearchParams();
+    const [busca, setBusca] = useState<string>(searchParams.get('busca') ?? '');
     const [statusFiltro, setStatusFiltro] = useState<StatusFiltro>('Todos');
 
     const [toast, setToast] = useState<{ variant: ToastVariant; message: string; visible: boolean }>({
@@ -431,7 +421,6 @@ const ClientesPage: React.FC = () =>
         }
         catch
         {
-            /* ignore */
         }
         if (res.status === 401 || sessaoInvalida)
         {
@@ -440,9 +429,6 @@ const ClientesPage: React.FC = () =>
         return msg;
     }, [logout]);
 
-    // ============================================
-    // CARREGAR LISTA
-    // ============================================
     const carregarClientes = useCallback(async () =>
     {
         setCarregando(true);
@@ -482,10 +468,6 @@ const ClientesPage: React.FC = () =>
         carregarClientes();
     }, [carregarClientes]);
 
-    // ============================================
-    // AÇÕES CRUD
-    // ============================================
-
     const handleSubmit = useCallback(async (payload: Record<string, unknown>) =>
     {
         if (!token) return;
@@ -503,7 +485,7 @@ const ClientesPage: React.FC = () =>
             });
 
             let data: any = null;
-            try { data = await res.json(); } catch { /* ignore */ }
+            try { data = await res.json(); } catch {  }
 
             if (!res.ok)
             {
@@ -573,7 +555,7 @@ const ClientesPage: React.FC = () =>
             });
 
             let data: any = null;
-            try { data = await res.json(); } catch { /* ignore */ }
+            try { data = await res.json(); } catch {  }
 
             if (!res.ok)
             {
@@ -601,9 +583,6 @@ const ClientesPage: React.FC = () =>
         }
     }, [paraExcluir, token, headersAutenticados, exibirToast, carregarClientes, logout]);
 
-    // ============================================
-    // FILTROS
-    // ============================================
     const filtrados = useMemo<Cliente[]>(() =>
     {
         const termo = busca.trim().toLowerCase();
@@ -623,9 +602,6 @@ const ClientesPage: React.FC = () =>
 
     const totalClientes = clientes.length;
 
-    // ============================================
-    // AÇÃO EXPORTAR CSV (via backend)
-    // ============================================
     const [exportandoCSV, setExportandoCSV] = useState(false);
     const exportarCSV = useCallback(async () =>
     {
@@ -644,7 +620,7 @@ const ClientesPage: React.FC = () =>
             if (err?.sessaoInvalida || err?.erro?.toString().toLowerCase().includes('sessão inválida'))
             {
                 exibirToast('error', err?.erro || 'Sessão inválida. Saia e entre novamente.');
-                try { logout(); } catch (_) { /* ignore */ }
+                try { logout(); } catch (_) {  }
                 return;
             }
             console.error(err);
@@ -656,9 +632,6 @@ const ClientesPage: React.FC = () =>
         }
     }, [exportarCSVClientes, exibirToast, logout, filtrados]);
 
-    // ============================================
-    // RENDER
-    // ============================================
     return (
         <>
             <PageHeader

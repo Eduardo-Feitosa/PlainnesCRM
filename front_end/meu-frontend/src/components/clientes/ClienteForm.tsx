@@ -7,10 +7,6 @@ import { estadosBrasil, opcoesSexo, statusClienteOptions } from '../../data/clie
 import { maskPhone, onlyDigits } from '../../utils/masks';
 import type { Cliente, ClienteFormValues } from '../../types/cliente';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const FormRoot = styled.form`
   display: flex;
   flex-direction: column;
@@ -87,10 +83,6 @@ const GhostButton = styled.button`
   }
 `;
 
-// ============================================
-// HELPERS / CONSTANTES
-// ============================================
-
 const emptyValues: ClienteFormValues =
 {
     nome: '',
@@ -126,8 +118,6 @@ const calcularIdade = (dataNascStr: string | null | undefined): number | null =>
     if (m < 0 || (m === 0 && hj.getDate() < d.getDate())) idade--;
     return idade;
 };
-
-const idadeMinimaPermitida = 18;
 
 const hojeISO = (): string =>
 {
@@ -167,12 +157,10 @@ const validar = (values: ClienteFormValues): Errors =>
         erros.estado = 'campo estado pode ter no máximo 30 caracteres';
     }
 
-    const idade = calcularIdade(values.dataNascimento);
     if (values.dataNascimento)
     {
         const d = new Date(values.dataNascimento);
         if (Number.isNaN(d.getTime())) erros.dataNascimento = 'campo data de nascimento inválido';
-        else if (idade !== null && idade < idadeMinimaPermitida) erros.dataNascimento = `campo data de nascimento: cliente precisa ter pelo menos ${idadeMinimaPermitida} anos`;
     }
 
     if (values.descricao && values.descricao.length > 500)
@@ -225,10 +213,6 @@ const formatarDataBRParaInput = (iso: string | null | undefined): string =>
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-// ============================================
-// TIPOS
-// ============================================
-
 export interface ClienteFormProps
 {
     initialValue?: Cliente | null;
@@ -236,10 +220,6 @@ export interface ClienteFormProps
     onCancel?: () => void;
     submitting?: boolean;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const ClienteForm: React.FC<ClienteFormProps> = ({ initialValue, onSubmit, onCancel, submitting }) =>
 {
@@ -349,7 +329,7 @@ export const ClienteForm: React.FC<ClienteFormProps> = ({ initialValue, onSubmit
                     value={values.dataNascimento ?? ''}
                     max={hojeISO()}
                     error={errors.dataNascimento}
-                    helperText={values.dataNascimento ? `${calcularIdade(values.dataNascimento) ?? '—'} anos` : 'Idade mínima 18 anos.'}
+                    helperText={values.dataNascimento ? `${calcularIdade(values.dataNascimento) ?? '—'} anos` : undefined}
                     fullWidth
                     onChange={(e) => setField('dataNascimento', (e.target.value || null) as ClienteFormValues['dataNascimento'])}
                 />

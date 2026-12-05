@@ -31,10 +31,6 @@ interface AuthContextData {
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
-// ============================================
-// HELPERS PARA LOCALSTORAGE
-// ============================================
-
 const STORAGE_KEYS = {
   token: 'token',
   id: 'usuario_id',
@@ -84,10 +80,6 @@ const restaurarUsuarioDoStorage = (): UsuarioDados | null =>
   const roleValidos: PapelUsuario[] = ['user', 'admin'];
   const role: PapelUsuario = (roleRaw && roleValidos.includes(roleRaw))
     ? roleRaw
-    // Sessão criada ANTES da coluna role existir (legada):
-    // Não invalidamos o login do usuário, mas marcamos temporariamente user.
-    // No próximo login de credenciais o backend retorna role real do banco e
-    // substitui aqui.
     : 'user';
 
   return {
@@ -107,10 +99,6 @@ const restaurarUsuarioDoStorage = (): UsuarioDados | null =>
     codigo: localStorage.getItem(STORAGE_KEYS.codigo) ? Number(localStorage.getItem(STORAGE_KEYS.codigo)) : null,
   };
 };
-
-// ============================================
-// PROVIDER
-// ============================================
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 {

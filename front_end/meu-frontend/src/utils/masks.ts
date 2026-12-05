@@ -35,6 +35,19 @@ export const formatDateBR = (dateIso: string | null | undefined): string =>
     return `${dd}/${mm}/${aaaa}`;
 };
 
+export const formatDateTimeBR = (dateIso: string | null | undefined): string =>
+{
+    if (!dateIso) return '—';
+    const d = new Date(dateIso);
+    if (Number.isNaN(d.getTime())) return '—';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const aaaa = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${dd}/${mm}/${aaaa} ${hh}:${min}`;
+};
+
 export const maskMoney = (value: string | number | null | undefined): string =>
 {
     if (value === null || value === undefined || value === '') return '';
@@ -79,9 +92,6 @@ export const decimalCasas = (valor: string | null | undefined): number | null =>
     return parteDecimal.length;
 };
 
-// ============================================================
-// BAIXAR ARQUIVO BLOB (para CSV retornado do backend via API)
-// ============================================================
 export const baixarBlob = (
     blob: Blob,
     fallbackNomeArquivo: string,
@@ -99,7 +109,7 @@ export const baixarBlob = (
             if (raw) nome = raw;
         }
     }
-    catch (_) { /* não quebrar se disposition inválido */ }
+    catch (_) {  }
 
     if (!nome.endsWith('.csv') && blob.type && blob.type.includes('csv'))
     {

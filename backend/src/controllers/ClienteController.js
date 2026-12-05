@@ -1,33 +1,8 @@
 const modeloCliente = require('../models/Cliente');
 const Joi = require('joi');
-const dayjs = require('dayjs');
 const { enviarCSV, limparLinhaSegura, formatarDataBR } = require('../utils/csv');
 
-// ============================================
-// HELPERS DE MENSAGEM PADRONIZADA
-// ============================================
-
 const msgVazio = (campo) => ({ 'any.required': `campo ${campo} não pode ser vazio`, 'string.empty': `campo ${campo} não pode ser vazio` });
-
-// ============================================
-// HELPERS DATA
-// ============================================
-
-const calcularIdade = (dataNascStr) =>
-{
-    if (!dataNascStr) return null;
-    const n = dayjs(dataNascStr);
-    if (!n.isValid()) return null;
-    const hoje = dayjs();
-    const idade = hoje.diff(n, 'year');
-    const aniversarioEsseAno = n.add(idade, 'year');
-    if (hoje.isBefore(aniversarioEsseAno)) return idade - 1;
-    return idade;
-};
-
-// ============================================
-// 1. SCHEMAS DE VALIDAÇÃO (JOI)
-// ============================================
 
 const esquemaCriarCliente = Joi.object
 ({
@@ -209,10 +184,6 @@ const parseErroFkUsuario = (error) =>
     return null;
 };
 
-// ============================================
-// 2. FUNÇÕES DO CONTROLLER (CRUD)
-// ============================================
-
 const listar = async (req, res) =>
 {
     try
@@ -268,12 +239,6 @@ const criar = async (req, res) =>
         if (error)
         {
             return res.status(400).json({ erro: error.details[0].message });
-        }
-
-        const idade = calcularIdade(value.dataNascimento);
-        if (idade !== null && idade < 18)
-        {
-            return res.status(400).json({ erro: 'campo data de nascimento: cliente precisa ter pelo menos 18 anos' });
         }
 
         const usuarioId = req.usuario.id;
@@ -338,12 +303,6 @@ const atualizar = async (req, res) =>
             return res.status(400).json({ erro: error.details[0].message });
         }
 
-        const idade = calcularIdade(value.dataNascimento);
-        if (idade !== null && idade < 18)
-        {
-            return res.status(400).json({ erro: 'campo data de nascimento: cliente precisa ter pelo menos 18 anos' });
-        }
-
         const { nome, telefone, email, instagram, sexo, estado, dataNascimento, descricao, status } = value;
 
         if (await modeloCliente.emailJaExiste(email, usuarioId, id))
@@ -371,8 +330,10 @@ const atualizar = async (req, res) =>
         const fk = parseErroFkUsuario(error);
         if (fk) return res.status(fk.status).json({ erro: fk.msg, sessaoInvalida: !!fk.sessaoInvalida });
         const nullCol = parseErroNull(error);
+
         if (nullCol) return res.status(nullCol.status).json({ erro: nullCol.msg });
         const dup = parseErroUnico(error);
+        
         if (dup)
         {
             return res.status(dup.status).json({ erro: dup.msg });

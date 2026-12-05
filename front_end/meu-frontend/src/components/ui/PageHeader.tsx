@@ -1,10 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const Wrapper = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -18,6 +14,8 @@ const Info = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  flex: 1 1 0;
+  min-width: 0;
 `;
 
 const Eyebrow = styled.div`
@@ -52,11 +50,9 @@ const Actions = styled.div`
   gap: 0.75rem;
   align-items: center;
   justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
 `;
-
-// ============================================
-// TIPOS
-// ============================================
 
 interface PageHeaderProps
 {
@@ -65,10 +61,6 @@ interface PageHeaderProps
     subtitle?: string;
     actions?: React.ReactNode;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ eyebrow, title, subtitle, actions }) =>
 {

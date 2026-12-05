@@ -1,9 +1,5 @@
 const dayjs = require('dayjs');
 
-// ============================================================
-// HELPERS CSV
-// ============================================================
-
 const escaparCSV = (valor) =>
 {
     if (valor === null || valor === undefined) return '';
@@ -64,8 +60,6 @@ const enviarCSV = (res, nomeArquivo, colunas, linhas) =>
     res.status(200).send(payload);
 };
 
-// Hardening: remover campos sensíveis (IDs, FKs, tokens) de forma blindada
-// Garante que NUNCA esses campos saiam no CSV (mesmo se alguém esquecer na lista de colunas)
 const listaProibida = new Set([
     'id', 'usuarioId', 'senha', 'token', 'refreshToken', 'hash',
     'clienteId', 'produtoId', 'vendaId', 'itemVendaId',

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import styled from 'styled-components';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ConfigCard } from '../components/layout/ConfigCard';
@@ -14,10 +15,6 @@ import { rotuloClassificacaoPreco } from '../types/produto';
 import type { Produto, ClassificacaoPreco } from '../types/produto';
 
 type ToastVariant = 'success' | 'error' | 'info';
-
-// ============================================
-// HELPERS
-// ============================================
 
 const mensagemErroApi = (data: any, fallback: string): string =>
 {
@@ -41,10 +38,6 @@ const normalizarProduto = (c: any): Produto => ({
     investimento: c.investimento === null || c.investimento === undefined ? null : Number(c.investimento),
     classificacaoPorPreco: (c.classificacaoPorPreco as ClassificacaoPreco) ?? null,
 });
-
-// ============================================
-// STYLED COMPONENTS
-// ============================================
 
 const ToolbarRow = styled.div`
   display: flex;
@@ -392,10 +385,6 @@ const IconButton = styled.button<{ $tone: 'edit' | 'delete' }>`
   }
 `;
 
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
-
 const ProdutosPage: React.FC = () =>
 {
     const { token, logout } = useAuth();
@@ -410,7 +399,8 @@ const ProdutosPage: React.FC = () =>
     const [paraExcluir, setParaExcluir] = useState<Produto | null>(null);
     const [excluindo, setExcluindo] = useState<boolean>(false);
 
-    const [busca, setBusca] = useState<string>('');
+    const [searchParams] = useSearchParams();
+    const [busca, setBusca] = useState<string>(searchParams.get('busca') ?? '');
     const [classifFiltro, setClassifFiltro] = useState<'Todos' | 'baixo' | 'medio' | 'alto'>('Todos');
 
     const [toast, setToast] = useState<{ variant: ToastVariant; message: string; visible: boolean }>({
@@ -439,7 +429,6 @@ const ProdutosPage: React.FC = () =>
         }
         catch
         {
-            /* ignore */
         }
         if (res.status === 401 || sessaoInvalida)
         {
@@ -448,9 +437,6 @@ const ProdutosPage: React.FC = () =>
         return msg;
     }, [logout]);
 
-    // ============================================
-    // CARREGAR LISTA
-    // ============================================
     const carregarProdutos = useCallback(async () =>
     {
         setCarregando(true);
@@ -490,9 +476,6 @@ const ProdutosPage: React.FC = () =>
         carregarProdutos();
     }, [carregarProdutos]);
 
-    // ============================================
-    // FILTRO (BUSCA)
-    // ============================================
     const filtrados = useMemo(() =>
     {
         const b = busca.trim().toLowerCase();
@@ -524,9 +507,6 @@ const ProdutosPage: React.FC = () =>
         });
     }, [busca, produtos, classifFiltro]);
 
-    // ============================================
-    // AÇÃO EXPORTAR CSV (via backend)
-    // ============================================
     const [exportandoCSV, setExportandoCSV] = useState(false);
     const exportarCSV = useCallback(async () =>
     {
@@ -545,7 +525,7 @@ const ProdutosPage: React.FC = () =>
             if (err?.sessaoInvalida || (err?.erro && /sessão inválida/i.test(String(err.erro))))
             {
                 exibirToast('error', err?.erro || 'Sessão inválida. Saia e entre novamente.');
-                try { logout(); } catch (_) { /* ignore */ }
+                try { logout(); } catch (_) {  }
                 return;
             }
             console.error(err);
@@ -556,10 +536,6 @@ const ProdutosPage: React.FC = () =>
             setExportandoCSV(false);
         }
     }, [exportarCSVProdutos, exibirToast, logout, filtrados]);
-
-    // ============================================
-    // AÇÕES CRUD
-    // ============================================
 
     const handleSubmit = useCallback(async (payload: Record<string, unknown>) =>
     {
@@ -578,7 +554,7 @@ const ProdutosPage: React.FC = () =>
             });
 
             let data: any = null;
-            try { data = await res.json(); } catch { /* ignore */ }
+            try { data = await res.json(); } catch {  }
 
             if (!res.ok)
             {
@@ -648,7 +624,7 @@ const ProdutosPage: React.FC = () =>
             });
 
             let data: any = null;
-            try { data = await res.json(); } catch { /* ignore */ }
+            try { data = await res.json(); } catch {  }
 
             if (!res.ok)
             {
@@ -676,9 +652,6 @@ const ProdutosPage: React.FC = () =>
         }
     }, [paraExcluir, token, headersAutenticados, exibirToast, carregarProdutos, logout]);
 
-    // ============================================
-    // RENDER
-    // ============================================
     return (
         <>
             <PageHeader

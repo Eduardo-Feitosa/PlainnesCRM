@@ -9,10 +9,6 @@ import { ToastMessage, type ToastVariant } from '../components/feedback/ToastMes
 import { useAuth, type UsuarioDados } from '../contexts/AuthContext';
 import { API_URL } from '../config/api';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const Eyebrow = styled.div`
   font-size: 0.68rem;
   font-weight: 700;
@@ -98,10 +94,6 @@ const SubmitButton = styled.button<{ $variant?: 'primary' | 'ghost'; $fullWidth?
   }
 `;
 
-// ============================================
-// FUNÇÕES DE MÁSCARA (REUTILIZADAS DO CADASTRO)
-// ============================================
-
 const maskCPF = (value: string): string =>
 {
   const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -140,10 +132,6 @@ const formatarDataBR = (dataISO?: string | null): string =>
   if (Number.isNaN(d.getTime())) return dataISO;
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
-
-// ============================================
-// VALIDAÇÕES
-// ============================================
 
 const validarEmail = (email: string): boolean =>
   /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email.trim());
@@ -221,7 +209,6 @@ const validarIdade = (dataNasc: string): boolean =>
   return idade >= 18;
 };
 
-// Regra de senha: 6-8 caracteres, pelo menos 1 letra
 const validarFormatoSenha = (senha: string): boolean =>
 {
   if (senha.length < 6 || senha.length > 8) return false;
@@ -229,21 +216,12 @@ const validarFormatoSenha = (senha: string): boolean =>
   return true;
 };
 
-// ============================================
-// HELPERS TIPAGEM
-// ============================================
-
 type ErrorsMap = { [k: string]: string };
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 const Configuracoes: React.FC = () =>
 {
   const { usuario, token, atualizarDadosUsuario } = useAuth();
 
-  // ====== ESTADOS DO PERFIL ======
   const [tipoPessoa, setTipoPessoa] = useState<'PF' | 'PJ'>('PF');
   const [tipoPerfil, setTipoPerfil] = useState<'publico' | 'privado'>('privado');
   const [nome, setNome] = useState('');
@@ -258,7 +236,6 @@ const Configuracoes: React.FC = () =>
   const [salvandoPerfil, setSalvandoPerfil] = useState(false);
   const [snapshotPerfil, setSnapshotPerfil] = useState<Record<string, unknown> | null>(null);
 
-  // ====== ESTADOS DA SENHA ======
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmacaoNovaSenha, setConfirmacaoNovaSenha] = useState('');
@@ -268,7 +245,6 @@ const Configuracoes: React.FC = () =>
   const [errorsSenha, setErrorsSenha] = useState<ErrorsMap>({});
   const [salvandoSenha, setSalvandoSenha] = useState(false);
 
-  // ====== TOAST ======
   const [toastVisible, setToastVisible] = useState(false);
   const [toastVariant, setToastVariant] = useState<ToastVariant>('success');
   const [toastMessage, setToastMessage] = useState('');
@@ -280,7 +256,6 @@ const Configuracoes: React.FC = () =>
     setToastVisible(true);
   }, []);
 
-  // Dados complementares do header do card (função, cliente desde...)
   const subInfoUsuario = useMemo(() =>
   {
     if (!usuario) return '';
@@ -291,7 +266,6 @@ const Configuracoes: React.FC = () =>
     return partes.join(' · ');
   }, [usuario]);
 
-  // ====== CARREGA DADOS INICIAIS DO USUÁRIO LOGADO ======
   useEffect(() =>
   {
     if (!usuario) return;
@@ -308,7 +282,6 @@ const Configuracoes: React.FC = () =>
     setDataNascimento(usuario.dataNascimento ? String(usuario.dataNascimento).slice(0, 10) : '');
     setFuncao(usuario.funcao || '');
 
-    // Snapshot no mesmo formato do payload da API para comparação posterior
     const dataNasc = usuario.dataNascimento ? String(usuario.dataNascimento).slice(0, 10) : '';
     setSnapshotPerfil({
       nome: (usuario.nome || '').trim(),
@@ -332,9 +305,6 @@ const Configuracoes: React.FC = () =>
     });
   }, [usuario]);
 
-  // ============================================
-  // VALIDAÇÕES PERFIL
-  // ============================================
   const validarPerfil = (): boolean =>
   {
     const err: ErrorsMap = {};
@@ -370,7 +340,6 @@ const Configuracoes: React.FC = () =>
     }
     else
     {
-      // PJ não tem dataNascimento nem função obrigatórios
       if (!cnpj.trim()) err.cnpj = 'CNPJ é obrigatório';
       else if (!validarCNPJ(cnpj)) err.cnpj = 'CNPJ inválido';
     }
@@ -419,9 +388,6 @@ const Configuracoes: React.FC = () =>
     });
   };
 
-  // ============================================
-  // VALIDAÇÕES SENHA
-  // ============================================
   const validarSenha = (): boolean =>
   {
     const err: ErrorsMap = {};
@@ -455,10 +421,6 @@ const Configuracoes: React.FC = () =>
     setShowConfirmacaoNovaSenha(false);
     setErrorsSenha({});
   };
-
-  // ============================================
-  // SUBMISSÕES
-  // ============================================
 
   const headersAutorizados = useMemo(() =>
   {
@@ -523,7 +485,6 @@ const Configuracoes: React.FC = () =>
         throw new Error(json.erro || 'Erro ao atualizar dados');
       }
 
-      // Atualiza contexto com os dados e novo token (backend retorna novos ambos)
       const usuarioAtualizado: Partial<UsuarioDados> = {
         ...(json.usuario || {}),
       };
@@ -531,7 +492,6 @@ const Configuracoes: React.FC = () =>
         ...usuarioAtualizado,
         token: json.token,
       });
-      // Atualiza snapshot com os dados salvos (para próximas validações)
       setSnapshotPerfil(payloadPerfil);
       mostrarToast('success', json.mensagem || 'Dados atualizados com sucesso');
     }
@@ -583,7 +543,6 @@ const Configuracoes: React.FC = () =>
       if (!resposta.ok)
       {
         let mensagem = json.erro || 'Erro ao alterar senha';
-        // Traduz a mensagem do backend conforme especificado
         if (/senha atual/i.test(mensagem) && /incorreta|invalida|inválida/i.test(mensagem))
         {
           mensagem = 'Senha errada tente novamente';
@@ -627,7 +586,6 @@ const Configuracoes: React.FC = () =>
       <PageSubtitle>Atualize seus dados de perfil e sua senha de acesso</PageSubtitle>
 
       <CardsGrid>
-        {/* ================= CARD 1: DADOS DO PERFIL ================= */}
         <ConfigCard title="Dados do perfil">
           <AvatarDisplay
             nome={usuario.nome}
@@ -774,7 +732,6 @@ const Configuracoes: React.FC = () =>
           </form>
         </ConfigCard>
 
-        {/* ================= CARD 2: ALTERAR SENHA ================= */}
         <ConfigCard title="Alterar senha">
           <form onSubmit={handleSalvarSenha} noValidate>
             <FormField

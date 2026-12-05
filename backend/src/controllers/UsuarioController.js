@@ -1,11 +1,9 @@
-// src/controllers/UsuarioController.js
-
-// Importa o modelo do usuário (para acessar o banco)
 const modeloUsuario = require('../models/Usuario');
-// Importa a função que gera o token JWT
 const { gerarToken } = require('../config/jwt');
-// Importa a biblioteca de validação de dados
 const Joi = require('joi');
+const modeloSenhaTemporaria = require('../models/SenhaTemporaria');
+const { gerarSenhaTemporaria } = require('../utils/gerarSenhaTemporaria');
+const servicoEmail = require('../services/EmailService');
 
 const ROLES_VALIDOS = ['user', 'admin'];
 function normalizarRole(valorBruto) {
@@ -14,16 +12,10 @@ function normalizarRole(valorBruto) {
   return null;
 }
 
-// ========================================
-// GERAÇÃO DE CÓDIGO ÚNICO DE 5 DÍGITOS
-// ========================================
-
-// Tenta até 10 vezes gerar um número aleatório de 5 dígitos que não exista no banco
 const gerarCodigoUnico = async () => {
   const MAX_TENTATIVAS = 10;
 
   for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
-    // Gera número aleatório entre 10000 e 99999 (5 dígitos)
     const codigo = Math.floor(10000 + Math.random() * 90000);
 
     const codigoDisponivel = await modeloUsuario.codigoJaExiste(codigo);
@@ -32,15 +24,9 @@ const gerarCodigoUnico = async () => {
     }
   }
 
-  // Se após 10 tentativas não encontrou código disponível, lança erro
   throw new Error('Não foi possível gerar um código único. Tente novamente.');
 };
 
-// ========================================
-// 1. REGRAS (SCHEMAS) PARA VALIDAR OS DADOS
-// ========================================
-
-// Esquema de validação para o CADASTRO
 const esquemaCadastro = Joi.object
   ({
     nome: Joi.string().min(3).max(70).required(),
@@ -64,15 +50,13 @@ const esquemaCadastro = Joi.object
     cnpj: Joi.string().length(14).when('tipo', { is: 'PJ', then: Joi.required(), otherwise: Joi.allow(null, '') }),
   });
 
-// Esquema de validação para o LOGIN
 const esquemaLogin =
   Joi.object
     ({
       email: Joi.string().email().required(),
-      senha: Joi.string().min(6).max(8).required(), // ✅ Correto,
+      senha: Joi.string().min(6).max(8).required(),
     });
 
-// Esquema de validação para ATUALIZAR DADOS DO PERFIL
 const esquemaAtualizarDados = Joi.object
   ({
     nome: Joi.string().min(3).max(70).required(),
@@ -91,7 +75,6 @@ const esquemaAtualizarDados = Joi.object
     cnpj: Joi.string().length(14).when('tipo', { is: 'PJ', then: Joi.required(), otherwise: Joi.allow(null, '') }),
   });
 
-// Esquema de validação para ATUALIZAR SENHA
 const esquemaAtualizarSenha = Joi.object
   ({
     senhaAtual: Joi.string().min(6).max(8).required(),
@@ -102,21 +85,37 @@ const esquemaAtualizarSenha = Joi.object
     confirmacaoNovaSenha: Joi.string().min(6).max(8).required(),
   });
 
-// ========================================
-// 2. FUNÇÃO PARA CADASTRAR (register)
-// ========================================
+const esquemaRecuperarSenha = Joi.object
+  ({
+    email: Joi.string().email().max(70).required(),
+  });
+
+const esquemaRedefinirSenha = Joi.object
+  ({
+    email: Joi.string().email().max(70).required(),
+    senhaTemporaria: Joi.string().min(6).max(8).required(),
+    novaSenha: Joi.string().min(6).max(8).pattern(/[A-Za-z]/).required()
+      .messages({
+        'string.pattern.base': 'Nova senha deve conter pelo menos 1 letra'
+      }),
+  });
+
+const MENSAGEM_RECUPERACAO_NEUTRA =
+  'Se o email estiver cadastrado, enviaremos uma senha temporária para ele.';
+
+const MENSAGEM_TEMPORARIA_INVALIDA = 'Senha temporária inválida ou expirada';
+
+const MAX_SOLICITACOES_POR_JANELA = 3;
+
 const cadastrar = async (req, res) => {
   try {
-    // Passo 1: Validar os dados recebidos
     const { error } = esquemaCadastro.validate(req.body);
     if (error) {
       return res.status(400).json({ erro: error.details[0].message });
     }
 
-    // Extrair os dados do corpo da requisição
     let { nome, email, senha, tipo, tipoPerfil, telefone, setor, cpf, dataNascimento, funcao, cnpj, nomeUser } = req.body;
 
-    // Garante que campos proibidos por tipo sejam NULL mesmo que enviados via request
     if (tipo === 'PF') {
       cnpj = null;
     } else {
@@ -125,7 +124,6 @@ const cadastrar = async (req, res) => {
       funcao = null;
     }
 
-    // Passo 2: Verificar se o email já existe
     if (await modeloUsuario.emailJaExiste(email)) {
       return res.status(400).json({ erro: 'Email já cadastrado' });
     }
@@ -134,7 +132,6 @@ const cadastrar = async (req, res) => {
       return res.status(400).json({ erro: 'voce nao pode escolher esse nome, realize o cadastro novamente' });
     }
 
-    // Passo 3: Verificar CPF (se for PF) ou CNPJ (se for PJ)
     if (tipo === 'PF') {
       if (await modeloUsuario.cpfJaExiste(cpf)) {
         return res.status(400).json({ erro: 'CPF já cadastrado' });
@@ -145,17 +142,13 @@ const cadastrar = async (req, res) => {
       }
     }
 
-    // Passo 4: Gerar código único de 5 dígitos para o usuário
-    // (lança erro se não conseguir após 10 tentativas — cai no catch abaixo)
     const codigoGerado = await gerarCodigoUnico();
 
-    // Passo 5: Chamar o model para criar o usuário
     const id = await modeloUsuario.criar
       ({
         nome, email, senha, tipo, tipoPerfil, telefone, setor, cpf, dataNascimento, funcao, cnpj, codigo: codigoGerado, nomeUser
       });
 
-    // Passo 6: Responder com sucesso
     res.status(201).json
       ({
         mensagem: 'Usuário cadastrado com sucesso!',
@@ -168,7 +161,6 @@ const cadastrar = async (req, res) => {
   catch (error) {
     console.error('❌ Erro no cadastro:', error);
 
-    // Tratamento para UNIQUE CONSTRAINT do MySQL (evita ER_DUP_ENTRY virar erro 500 genérico)
     if (error && (error.code === 'ER_DUP_ENTRY' || error.errno === 1062)) {
       const sqlMsg = (error.sqlMessage || '').toString();
       if (/usuario\.email/i.test(sqlMsg)) {
@@ -190,12 +182,8 @@ const cadastrar = async (req, res) => {
   }
 };
 
-// ========================================
-// 3. FUNÇÃO PARA LOGAR (login)
-// ========================================
 const logar = async (req, res) => {
   try {
-    // Passo 1: Validar os dados recebidos
     const { error } = esquemaLogin.validate(req.body);
     if (error) {
       return res.status(400).json({ erro: error.details[0].message });
@@ -203,21 +191,23 @@ const logar = async (req, res) => {
 
     const { email, senha } = req.body;
 
-    // Passo 2: Buscar o usuário no banco pelo email
     const usuario = await modeloUsuario.buscarPorEmail(email);
     if (!usuario) {
       return res.status(401).json({ erro: 'Email ou senha inválidos' });
     }
 
-    // Passo 3: Comparar a senha digitada com a do banco
     const senhaConfere = await modeloUsuario.compararSenha(senha, usuario.senha);
     if (!senhaConfere) {
       return res.status(401).json({ erro: 'Email ou senha inválidos' });
     }
 
-    // HARDENING: Usuário criado fora do cadastro (SQL direto / legado)
-    // tem role NULL no banco? Bloqueia login com 401 amigável.
-    // Nunca emitimos token JWT para conta SEM papel válido.
+    if (usuario.estadoBloqueio === 'bloqueado') {
+      return res.status(403).json({
+        erro: `Conta bloqueada: ${usuario.motivoBloqueio || 'entre em contato com o administrador'}`,
+        contaBloqueada: true,
+      });
+    }
+
     const roleNormalizado = normalizarRole(usuario.role);
     if (!roleNormalizado) {
       console.warn(
@@ -234,7 +224,6 @@ const logar = async (req, res) => {
       });
     }
 
-    // Passo 4: Gerar o Token JWT com os dados do usuário
     const token = gerarToken
       ({
         id: usuario.id,
@@ -244,7 +233,6 @@ const logar = async (req, res) => {
         role: roleNormalizado,
       });
 
-    // Passo 5: Devolver o token e os dados básicos
     res.json
       ({
         token: token,
@@ -273,14 +261,10 @@ const logar = async (req, res) => {
   }
 };
 
-// ========================================
-// 4. FUNÇÃO PARA ATUALIZAR DADOS DO PERFIL
-// ========================================
 const atualizarDados = async (req, res) => {
   try {
     const idUsuarioLogado = req.usuario.id;
 
-    // Passo 1: Validar os dados recebidos
     const { error } = esquemaAtualizarDados.validate(req.body);
     if (error) {
       return res.status(400).json({ erro: error.details[0].message });
@@ -288,7 +272,6 @@ const atualizarDados = async (req, res) => {
 
     let { nome, email, tipo, tipoPerfil, telefone, setor, cpf, dataNascimento, funcao, cnpj } = req.body;
 
-    // Garante que campos proibidos por tipo sejam NULL mesmo que enviados via request
     if (tipo === 'PF') {
       cnpj = null;
     } else {
@@ -297,18 +280,15 @@ const atualizarDados = async (req, res) => {
       funcao = null;
     }
 
-    // Passo 2: Buscar o usuário no banco (garante que existe)
     const usuario = await modeloUsuario.buscarPorId(idUsuarioLogado);
     if (!usuario) {
       return res.status(404).json({ erro: 'Usuário não encontrado' });
     }
 
-    // Passo 3: Verificar se o email já existe, mas ignorando o próprio usuário
     if (await modeloUsuario.emailJaExiste(email, idUsuarioLogado)) {
       return res.status(400).json({ erro: 'Email já cadastrado por outro usuário' });
     }
 
-    // Passo 4: Verificar CPF/CNPJ duplicado, ignorando o próprio usuário
     if (tipo === 'PF') {
       if (await modeloUsuario.cpfJaExiste(cpf, idUsuarioLogado)) {
         return res.status(400).json({ erro: 'CPF já cadastrado por outro usuário' });
@@ -320,7 +300,6 @@ const atualizarDados = async (req, res) => {
       }
     }
 
-    // Passo 5: Chamar o model para atualizar
     const atualizou = await modeloUsuario.atualizarDados(idUsuarioLogado,
       {
         nome, email, tipo, tipoPerfil, telefone, setor, cpf, dataNascimento, funcao, cnpj
@@ -330,14 +309,10 @@ const atualizarDados = async (req, res) => {
       return res.status(500).json({ erro: 'Falha ao atualizar os dados' });
     }
 
-    // Passo 6: Busca o usuário atualizado para retornar os dados novos
     const usuarioAtualizado = await modeloUsuario.buscarPorId(idUsuarioLogado);
 
-    // Hardening: mesmo após atualizar perfil, garante role válida
-    // (nunca enviamos role inválida nem para o frontend)
     const roleNormalizado = normalizarRole(usuarioAtualizado.role) || 'user';
 
-    // Passo 7: Gera um novo token (caso nome/email tenham mudado)
     const novoToken = gerarToken
       ({
         id: usuarioAtualizado.id,
@@ -375,14 +350,10 @@ const atualizarDados = async (req, res) => {
   }
 };
 
-// ========================================
-// 5. FUNÇÃO PARA ATUALIZAR SENHA
-// ========================================
 const atualizarSenha = async (req, res) => {
   try {
     const idUsuarioLogado = req.usuario.id;
 
-    // Passo 1: Validar estrutura dos campos
     const { error } = esquemaAtualizarSenha.validate(req.body);
     if (error) {
       return res.status(400).json({ erro: error.details[0].message });
@@ -390,29 +361,24 @@ const atualizarSenha = async (req, res) => {
 
     const { senhaAtual, novaSenha, confirmacaoNovaSenha } = req.body;
 
-    // Passo 2: Confirmar que a nova senha bate com a confirmação
     if (novaSenha !== confirmacaoNovaSenha) {
       return res.status(400).json({ erro: 'Confirmação de nova senha não confere' });
     }
 
-    // Passo 3: Não permitir que a nova senha seja igual à atual
     if (senhaAtual === novaSenha) {
       return res.status(400).json({ erro: 'A nova senha deve ser diferente da senha atual' });
     }
 
-    // Passo 4: Buscar o usuário para comparar senha atual
     const usuario = await modeloUsuario.buscarPorId(idUsuarioLogado);
     if (!usuario) {
       return res.status(404).json({ erro: 'Usuário não encontrado' });
     }
 
-    // Passo 5: Verificar se a senha atual informada está correta (bcrypt)
     const senhaAtualConfere = await modeloUsuario.compararSenha(senhaAtual, usuario.senha);
     if (!senhaAtualConfere) {
       return res.status(401).json({ erro: 'Senha atual incorreta' });
     }
 
-    // Passo 6: Chamar o model para atualizar a senha (criptografa internamente)
     const atualizou = await modeloUsuario.atualizarSenha(idUsuarioLogado, novaSenha);
 
     if (!atualizou) {
@@ -431,7 +397,108 @@ const atualizarSenha = async (req, res) => {
   }
 };
 
-// ========================================
-// 6. EXPORTAR AS FUNÇÕES PARA AS ROTAS
-// ========================================
-module.exports = { cadastrar, logar, atualizarDados, atualizarSenha };
+const solicitarRecuperacaoSenha = async (req, res) => {
+  try {
+    const { error } = esquemaRecuperarSenha.validate(req.body);
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
+
+    const email = String(req.body.email).trim();
+
+    const usuario = await modeloUsuario.buscarPorEmail(email);
+
+    if (!usuario) {
+      return res.json({ mensagem: MENSAGEM_RECUPERACAO_NEUTRA });
+    }
+
+    const solicitacoesRecentes = await modeloSenhaTemporaria.contarRecentesPorUsuario(
+      usuario.id,
+      servicoEmail.MINUTOS_VALIDADE
+    );
+    if (solicitacoesRecentes >= MAX_SOLICITACOES_POR_JANELA) {
+      return res.status(429).json({
+        erro: 'Muitas solicitações de recuperação. Aguarde alguns minutos e tente novamente.'
+      });
+    }
+
+    const senhaTemporaria = gerarSenhaTemporaria();
+
+    await modeloSenhaTemporaria.criar(
+      usuario.id,
+      senhaTemporaria,
+      servicoEmail.MINUTOS_VALIDADE
+    );
+
+    try {
+      await servicoEmail.enviarSenhaTemporaria(usuario.email, senhaTemporaria, usuario.nome);
+    } catch (erroEmail) {
+      console.error('❌ Falha ao enviar email de recuperação para o usuário id=' + usuario.id + ':', erroEmail.message);
+    }
+
+    res.json({ mensagem: MENSAGEM_RECUPERACAO_NEUTRA });
+
+  } catch (error) {
+    console.error('❌ Erro ao solicitar recuperação de senha:', error);
+    res.status(500).json({ erro: 'Erro interno do servidor' });
+  }
+};
+
+const redefinirSenhaComTemporaria = async (req, res) => {
+  try {
+    const { error } = esquemaRedefinirSenha.validate(req.body);
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
+
+    const email = String(req.body.email).trim();
+    const { senhaTemporaria, novaSenha } = req.body;
+
+    const usuario = await modeloUsuario.buscarPorEmail(email);
+    if (!usuario) {
+      return res.status(400).json({ erro: MENSAGEM_TEMPORARIA_INVALIDA });
+    }
+
+    const registro = await modeloSenhaTemporaria.buscarValidaPorUsuario(usuario.id);
+    if (!registro) {
+      return res.status(400).json({ erro: MENSAGEM_TEMPORARIA_INVALIDA });
+    }
+
+    const temporariaConfere = await modeloUsuario.compararSenha(senhaTemporaria, registro.senhaHash);
+    if (!temporariaConfere) {
+      await modeloSenhaTemporaria.registrarTentativa(registro.id);
+      return res.status(400).json({ erro: MENSAGEM_TEMPORARIA_INVALIDA });
+    }
+
+    if (novaSenha === senhaTemporaria) {
+      return res.status(400).json({ erro: 'A nova senha deve ser diferente da senha temporária' });
+    }
+
+    const igualAtual = await modeloUsuario.compararSenha(novaSenha, usuario.senha);
+    if (igualAtual) {
+      return res.status(400).json({ erro: 'A nova senha deve ser diferente da senha atual' });
+    }
+
+    const atualizou = await modeloUsuario.atualizarSenha(usuario.id, novaSenha);
+    if (!atualizou) {
+      return res.status(500).json({ erro: 'Falha ao atualizar a senha' });
+    }
+
+    await modeloSenhaTemporaria.marcarComoUsada(registro.id);
+
+    res.json({ mensagem: 'Senha redefinida com sucesso!' });
+
+  } catch (error) {
+    console.error('❌ Erro ao redefinir senha com senha temporária:', error);
+    res.status(500).json({ erro: 'Erro interno do servidor' });
+  }
+};
+
+module.exports = {
+  cadastrar,
+  logar,
+  atualizarDados,
+  atualizarSenha,
+  solicitarRecuperacaoSenha,
+  redefinirSenhaComTemporaria,
+};

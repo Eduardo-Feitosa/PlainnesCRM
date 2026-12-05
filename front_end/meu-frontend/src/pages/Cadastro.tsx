@@ -1,14 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-// import logo PNG com Vite ?inline → EMBUTIDO como base64 no bundle
-// (0ms de carregamento, 0 requisições HTTP, idêntico ao arquivo original)
 import logo from '../assets/LogotipoCadastro.png?inline';
-import iconeCadastro from '../assets/IconeCadastroJovemComLaptop.png';
-
-// ============================================
-// STYLED COMPONENTS
-// ============================================
+import iconeCadastro from '../assets/IconeCadastroJovemComLaptop.webp';
 
 const PageWrapper = styled.div`
   position: relative;
@@ -18,10 +12,11 @@ const PageWrapper = styled.div`
   align-items: center;
   min-height: 100vh;
   background-color: #ffffff;
-  width: 100vw;
+  width: 100%;
+  max-width: 100%;
   font-family: 'Inter', sans-serif;
-  overflow-y: auto;
-  padding: 40px 20px;
+  overflow-x: hidden;
+  padding: 24px 16px 48px;
   box-sizing: border-box;
 `;
 
@@ -37,13 +32,14 @@ const HomeButton = styled.button`
   border: none;
   padding: 10px 16px;
   border-radius: 8px;
-  font-size: 24px;
+  font-size: clamp(16px, 2.2vw, 24px);
   font-weight: 600;
   font-family: 'Inter', sans-serif;
   cursor: pointer;
   position: absolute;
-  right: 40px;
-  top: 50px;
+  right: clamp(16px, 3vw, 40px);
+  top: clamp(20px, 4vw);
+  z-index: 3;
   &:hover {
     background-color: #2d2b61;
   }
@@ -53,54 +49,58 @@ const IconLeft = styled.img`
   position: fixed;
   left: 0;
   bottom: 0;
+  width: clamp(180px, 20vw, 320px);
+  height: auto;
   pointer-events: none;
   z-index: 0;
+
+  @media (max-width: 1200px) {
+    display: none;
+  }
 `;
 
 const TitleWrapper = styled.div`
   position: relative;
   text-align: center;
-  margin-top: 50px;
+  margin-top: clamp(90px, 9vw);
   z-index: 2;
   margin-bottom: 30px;
 `;
 
 const MainTitle = styled.div`
-  font-size: 50px;
+  font-size: clamp(28px, 5vw, 50px);
   font-weight: 700;
   color: #1a1a1a;
 `;
 
 const SubTitle = styled.div`
-  font-size: 30px;
+  font-size: clamp(16px, 2.8vw, 30px);
   font-weight: 400;
   color: #1a1a1a;
 `;
 
 const LogoContainer = styled.div`
   position: absolute;
-  left: 20px;
-  top: 20px;
+  left: clamp(16px, 3vw, 40px);
+  top: clamp(16px, 2vw, 20px);
+  z-index: 3;
 `;
 
 const LogoImage = styled.img`
-  position: relative;
-  top: 12px;
-  left: 22px;
   object-fit: contain;
   pointer-events: none;
-  z-index: 0;
   user-select: none;
-  display: inline-block;
-  height: 70px;
+  display: block;
+  height: clamp(44px, 7vw, 70px);
   width: auto;
+  max-width: 100%;
 `;
 
 const Form = styled.form`
   position: relative;
   z-index: 1;
-  background-color: white;
-  padding: 40px;
+  background-color: transparent;
+  padding: clamp(0px, 3vw, 40px);
   width: 100%;
   max-width: 900px;
   box-sizing: border-box;
@@ -117,12 +117,14 @@ const Row = styled.div`
 const FieldGroup = styled.div<{ flex?: number }>`
   width: 100%;
   max-width: 400px;
-  flex: ${({ flex }) => flex || '1 1 300px'};
+  min-width: 0;
+  flex: ${({ flex }) => flex || '1 1 0'};
 `;
 
 const FullWidthGroup = styled.div`
   width: 100%;
   max-width: 820px;
+  min-width: 0;
 `;
 
 const StyledInput = styled.input<{ $hasError?: boolean }>`
@@ -206,10 +208,6 @@ const StyledLink = styled(Link)`
   }
 `;
 
-// ============================================
-// FUNÇÕES DE MÁSCARA
-// ============================================
-
 const maskCPF = (value: string): string =>
 {
   const digits = value.replace(/\D/g, '');
@@ -239,11 +237,7 @@ const maskTelefone = (value: string): string =>
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
 };
 
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
-
-const API_URL = 'http://localhost:3000/api';
+import { API_URL } from '../config/api';
 
 const Cadastro = () => 
 {
@@ -264,7 +258,6 @@ const Cadastro = () =>
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-  // ===== VALIDAÇÕES =====
   const validarCPF = (cpf: string): boolean => 
   {
     const cpfLimpo = cpf.replace(/\D/g, '');
@@ -341,7 +334,6 @@ const Cadastro = () =>
   {
     const novosErros: { [key: string]: string } = {};
 
-    // Campos comuns
     if (!nome.trim()) novosErros.nome = 'Nome completo / Razão social é obrigatório';
     else if (nome.trim().length < 3) novosErros.nome = 'Nome deve ter pelo menos 3 caracteres';
 
@@ -359,7 +351,6 @@ const Cadastro = () =>
     else if (senha.length > 8) novosErros.senha = 'Senha deve ter no máximo 8 caracteres';
     else if (!/[A-Za-z]/.test(senha)) novosErros.senha = 'Senha deve conter pelo menos 1 letra';
 
-    // Validações específicas por tipo
     if (tipoPessoa === 'PF') 
     {
       if (!cpf.trim()) novosErros.cpf = 'CPF é obrigatório';
@@ -373,12 +364,10 @@ const Cadastro = () =>
       if (!funcao.trim()) novosErros.funcao = 'Função é obrigatória';
       else if (funcao.trim().length < 2) novosErros.funcao = 'Função deve ter pelo menos 2 caracteres';
     } else {
-      // PJ
       if (!cnpj.trim()) novosErros.cnpj = 'CNPJ é obrigatório';
       else if (!validarCNPJ(cnpj)) novosErros.cnpj = 'CNPJ inválido';
     }
 
-    // Telefone (comum)
     if (!telefone.trim()) novosErros.telefone = 'Telefone é obrigatório';
     else {
       const digits = telefone.replace(/\D/g, '');
@@ -387,27 +376,20 @@ const Cadastro = () =>
       }
     }
 
-    // Setor (comum)
     if (!setor.trim()) novosErros.setor = 'Setor é obrigatório';
     else if (setor.trim().length < 2) novosErros.setor = 'Setor deve ter pelo menos 2 caracteres';
 
-    // Tipo de Perfil (comum)
     if (!tipoPerfil) novosErros.tipoPerfil = 'Tipo de perfil é obrigatório';
 
     setErrors(novosErros);
     return Object.keys(novosErros).length === 0;
   };
 
-  // ===== SUBMISSÃO =====
- // ===== SUBMISSÃO (COM BACKEND) =====
- // ============================================
-
 const handleSubmit = async (e: React.FormEvent) => 
   {
   e.preventDefault();
   if (!validarCampos()) return;
 
-  // Monta o objeto com os dados que o backend espera
   const dados = 
   {
     nome: nome.trim(),
@@ -442,7 +424,6 @@ const handleSubmit = async (e: React.FormEvent) =>
 
     if (!resposta.ok) 
     {
-      // Se o backend retornou erro (400, 500, etc.)
       throw new Error(dadosResposta.erro || 'Erro ao cadastrar');
     }
 
@@ -454,21 +435,11 @@ const handleSubmit = async (e: React.FormEvent) =>
   }
 };
 
-  // ============================================
-  // RENDER
-  // ============================================
   return (
     <PageWrapper>
       <HomeButton>
         <BackButton to="/">Início</BackButton>
       </HomeButton>
-
-      <IconLeft src={iconeCadastro} alt="Ícone Cadastro" />
-
-      <TitleWrapper>
-        <MainTitle>Bem-vindo!</MainTitle>
-        <SubTitle>Inicie seu cadastramento aqui</SubTitle>
-      </TitleWrapper>
 
       <LogoContainer>
         <LogoImage
@@ -479,8 +450,14 @@ const handleSubmit = async (e: React.FormEvent) =>
         />
       </LogoContainer>
 
+      <IconLeft src={iconeCadastro} alt="Ícone Cadastro" width={396} height={448} />
+
+      <TitleWrapper>
+        <MainTitle>Bem-vindo!</MainTitle>
+        <SubTitle>Inicie seu cadastramento aqui</SubTitle>
+      </TitleWrapper>
+
       <Form onSubmit={handleSubmit}>
-        {/* Nome e Email */}
         <Row>
           <FieldGroup>
             <StyledInput
@@ -506,7 +483,6 @@ const handleSubmit = async (e: React.FormEvent) =>
           </FieldGroup>
         </Row>
 
-        {/* Nome de Usuário e Senha */}
         <Row>
           <FieldGroup>
             <StyledInput
@@ -532,7 +508,6 @@ const handleSubmit = async (e: React.FormEvent) =>
           </FieldGroup>
         </Row>
 
-        {/* Tipo de Pessoa */}
         <Row>
           <FullWidthGroup>
             <StyledSelect
@@ -545,7 +520,6 @@ const handleSubmit = async (e: React.FormEvent) =>
           </FullWidthGroup>
         </Row>
 
-        {/* Tipo de Perfil */}
         <Row>
           <FullWidthGroup>
             <StyledSelect
@@ -570,7 +544,6 @@ const handleSubmit = async (e: React.FormEvent) =>
           </FullWidthGroup>
         </Row>
 
-        {/* PF - CPF, Data Nascimento e Função */}
         {tipoPessoa === 'PF' && (
           <>
             <Row>
@@ -611,7 +584,6 @@ const handleSubmit = async (e: React.FormEvent) =>
           </>
         )}
 
-        {/* PJ - CNPJ (com máscara) */}
         {tipoPessoa === 'PJ' && (
           <Row>
             <FullWidthGroup>
@@ -628,7 +600,6 @@ const handleSubmit = async (e: React.FormEvent) =>
           </Row>
         )}
 
-        {/* Telefone (com máscara) */}
         <Row>
           <FullWidthGroup>
             <StyledInput
@@ -643,7 +614,6 @@ const handleSubmit = async (e: React.FormEvent) =>
           </FullWidthGroup>
         </Row>
 
-        {/* Setor */}
         <Row>
           <FullWidthGroup>
             <StyledInput

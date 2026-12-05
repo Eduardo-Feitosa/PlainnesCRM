@@ -8,17 +8,11 @@ const { enviarCSV, limparLinhaSegura, formatarDataBR, formatarDinheiroBR } = req
 const STATUS_VENDA_VALIDOS = ['Pendente', 'Em Andamento', 'Concluída', 'Cancelada'];
 const CANAIS_VENDA_VALIDOS = ['Facebook', 'Instagram', 'WhatsApp', 'Site', 'Outros'];
 
-// ============================================
-// HELPERS DE MENSAGENS (padrão produto / cliente)
-// ============================================
 function msgVazio(campo) { return { 'any.required': `campo ${campo} não pode ser vazio`, 'string.empty': `campo ${campo} não pode ser vazio`, 'string.base': `campo ${campo} não pode ser vazio` }; }
 function numMsgVazio(campo) { return { 'any.required': `campo ${campo} não pode ser vazio`, 'number.base': `campo ${campo} não pode ser vazio`, 'number.empty': `campo ${campo} não pode ser vazio` }; }
 function msgMaxCasas(campo) { return { 'number.precision': `campo ${campo} deve ter no máximo 2 casas decimais` }; }
 function msgMaiorZero(campo) { return { 'number.min': `campo ${campo} deve ser maior que zero` }; }
 
-// ============================================
-// ITEM VENDA SCHEMA
-// ============================================
 const esquemaItem = Joi.object({
     produtoId: Joi.number().integer().positive().required().messages(numMsgVazio('produtoId')),
     quantidade: Joi.number().integer().min(1).allow(null, '', 0).optional(),
@@ -26,9 +20,6 @@ const esquemaItem = Joi.object({
         .messages({ ...numMsgVazio('preço unitário'), ...msgMaxCasas('preço unitário'), ...msgMaiorZero('preço unitário') }),
 });
 
-// ============================================
-// SCHEMAS JOI
-// ============================================
 const esquemaCriarVenda = Joi.object({
     clienteId: Joi.number().integer().positive().allow(null, '').optional(),
     dataVenda: Joi.alternatives()
@@ -42,7 +33,13 @@ const esquemaCriarVenda = Joi.object({
             'alternatives.types': 'campo data da venda inválido',
             'string.empty': 'O campo data é obrigatório',
         }),
-    avaliacao: Joi.string().trim().allow(null, '').max(255).optional(),
+    avaliacao: Joi.number().integer().min(1).max(5).allow(null, '').optional()
+        .messages({
+            'number.base': 'campo avaliação precisa ser uma nota de 1 a 5',
+            'number.integer': 'campo avaliação precisa ser uma nota de 1 a 5',
+            'number.min': 'campo avaliação precisa ser uma nota de 1 a 5',
+            'number.max': 'campo avaliação precisa ser uma nota de 1 a 5',
+        }),
     observacao: Joi.string().trim().allow(null, '').max(45).optional(),
     quantidade: Joi.number().integer().min(0).allow(null, '').optional(),
     canal: Joi.string().trim().valid(...CANAIS_VENDA_VALIDOS).allow(null, '').optional(),
@@ -68,7 +65,13 @@ const esquemaAtualizarVenda = Joi.object({
             'alternatives.types': 'campo data da venda inválido',
             'string.empty': 'O campo data é obrigatório',
         }),
-    avaliacao: Joi.string().trim().allow(null, '').max(255).optional(),
+    avaliacao: Joi.number().integer().min(1).max(5).allow(null, '').optional()
+        .messages({
+            'number.base': 'campo avaliação precisa ser uma nota de 1 a 5',
+            'number.integer': 'campo avaliação precisa ser uma nota de 1 a 5',
+            'number.min': 'campo avaliação precisa ser uma nota de 1 a 5',
+            'number.max': 'campo avaliação precisa ser uma nota de 1 a 5',
+        }),
     observacao: Joi.string().trim().allow(null, '').max(45).optional(),
     quantidade: Joi.number().integer().min(0).allow(null, '').optional(),
     canal: Joi.string().trim().valid(...CANAIS_VENDA_VALIDOS).allow(null, '').optional(),
@@ -81,9 +84,6 @@ const esquemaAtualizarVenda = Joi.object({
         }),
 });
 
-// ============================================
-// HELPERS
-// ============================================
 const mapaCampo = {
     usuarioId: 'usuário',
     clienteId: 'cliente',
@@ -112,7 +112,6 @@ function parseErroNull(error)
 function parseErroFk(error)
 {
     if (!error) return null;
-    // errno 1452 -> FK clienteId ou usuarioId não existe
     if (error.errno === 1452 || error.code === 'ER_NO_REFERENCED_ROW_2')
     {
         const sm = (error.sqlMessage || '').toString();
@@ -121,13 +120,11 @@ function parseErroFk(error)
         if (/usuario/i.test(sm)) return { status: 401, body: { erro: 'Sessão inválida. Saia e entre novamente.', sessaoInvalida: true } };
         return { status: 400, body: { erro: 'Relacionamento inválido ao salvar a venda.' } };
     }
-    // errno 1451 -> DELETE itemvenda/venda com referencia externa (não deve ter nenhum, mas por segurança)
     if (error.errno === 1451 || error.code === 'ER_ROW_IS_REFERENCED_2')
     {
         const sm = (error.sqlMessage || '').toString();
         if (/notificacao|tarefa/i.test(sm)) return { status: 400, body: { erro: 'Não é possível excluir a venda pois ela está associada a outros registros do sistema.' } };
     }
-    // errno 1062 DUP (pouco provável em venda, mas ok)
     if (error.errno === 1062 || error.code === 'ER_DUP_ENTRY')
     {
         return { status: 400, body: { erro: 'Dados duplicados ao salvar a venda.' } };
@@ -187,7 +184,7 @@ function normalizarDataVenda(dataVenda)
             return `${yyyy}-${mm}-${dd}`;
         }
     }
-    catch (_) { /* ignore */ }
+    catch (_) {  }
     return null;
 }
 
@@ -196,6 +193,15 @@ function normalizarCampoTextoOpcional(valor)
     if (valor === null || valor === undefined) return null;
     const s = String(valor).trim();
     return s === '' ? null : s;
+}
+
+function normalizarAvaliacao(valor)
+{
+    if (valor === null || valor === undefined) return null;
+    const s = String(valor).trim();
+    if (s === '') return null;
+    const n = Number(s);
+    return Number.isInteger(n) ? n : null;
 }
 
 async function validarClienteUsuario(clienteId, usuarioId)
@@ -210,7 +216,6 @@ async function validarProdutosUsuario(itens, usuarioId)
     const ids = Array.from(new Set(itens.map((it) => Number(it.produtoId))));
     if (!ids.length) return { ok: true, produtos: {} };
     const idsNum = ids.filter((n) => Number.isFinite(n) && n > 0);
-    // Model Produto não tem listarPorIds, vamos fazer um por um (pequeno lote em venda sempre)
     const mapa = {};
     for (const id of idsNum)
     {
@@ -221,9 +226,6 @@ async function validarProdutosUsuario(itens, usuarioId)
     return { ok: true, produtos: mapa };
 }
 
-// ============================================
-// 1. LISTAR TODAS VENDAS (scoped usuario)
-// ============================================
 const listar = async (req, res) =>
 {
     try
@@ -240,9 +242,6 @@ const listar = async (req, res) =>
     }
 };
 
-// ============================================
-// 2. BUSCAR UMA VENDA POR ID (scoped) COM ITENS
-// ============================================
 const buscarPorId = async (req, res) =>
 {
     try
@@ -262,9 +261,6 @@ const buscarPorId = async (req, res) =>
     }
 };
 
-// ============================================
-// 3. CRIAR VENDA (transaction: cabeça + itens)
-// ============================================
 const criar = async (req, res) =>
 {
     const pool = modeloVenda.conexao;
@@ -280,25 +276,20 @@ const criar = async (req, res) =>
         let { clienteId, dataVenda, avaliacao, observacao, canal, statusVenda, itens } = req.body;
         if (!statusVenda) statusVenda = 'Pendente';
         dataVenda = normalizarDataVenda(dataVenda);
-        avaliacao = normalizarCampoTextoOpcional(avaliacao);
+        avaliacao = normalizarAvaliacao(avaliacao);
         observacao = normalizarCampoTextoOpcional(observacao);
         canal = normalizarCampoTextoOpcional(canal);
 
-        // Multi-tenant: Cliente tem que existir E pertencer ao usuário logado
         if (clienteId && !(await validarClienteUsuario(clienteId, req.usuario.id)))
             return res.status(400).json({ erro: 'Cliente não encontrado ou não pertence a este usuário.' });
 
-        // Multi-tenant: Todos produtos pertencem ao usuário logado
         const valProd = await validarProdutosUsuario(itens, req.usuario.id);
         if (!valProd.ok) return res.status(400).json({ erro: 'Produto não encontrado ou não pertence a este usuário.' });
 
-        // Calcula valorTotal NO BACKEND, nunca confia no body.enviado de valorTotal
-        // Calcula quantidade NO BACKEND = número de itens (INTEGER sempre), nunca confia no body
         const valorTotal = calcularValorTotal(itens);
         const quantidade = Number(itens.length) | 0;
         if (!valorTotal || valorTotal <= 0) return res.status(400).json({ erro: 'O valor total da venda deve ser maior que zero.' });
 
-        // ---- TRANSACTION ----
         conexaoTransacao = await pool.getConnection();
         await conexaoTransacao.beginTransaction();
 
@@ -311,7 +302,7 @@ const criar = async (req, res) =>
             quantidade,
             canal,
             statusVenda,
-        });
+        }, conexaoTransacao);
 
         await modeloItemVenda.criarLote(conexaoTransacao, idVenda, itens);
 
@@ -338,9 +329,6 @@ const criar = async (req, res) =>
     }
 };
 
-// ============================================
-// 4. ATUALIZAR VENDA (transaction: delete itens + reinsere + atualiza cabeça)
-// ============================================
 const atualizar = async (req, res) =>
 {
     const pool = modeloVenda.conexao;
@@ -359,7 +347,7 @@ const atualizar = async (req, res) =>
         let { clienteId, dataVenda, avaliacao, observacao, canal, statusVenda, itens } = req.body;
         if (!statusVenda) statusVenda = 'Pendente';
         dataVenda = normalizarDataVenda(dataVenda);
-        avaliacao = normalizarCampoTextoOpcional(avaliacao);
+        avaliacao = normalizarAvaliacao(avaliacao);
         observacao = normalizarCampoTextoOpcional(observacao);
         canal = normalizarCampoTextoOpcional(canal);
 
@@ -373,7 +361,6 @@ const atualizar = async (req, res) =>
         const quantidade = Number(itens.length) | 0;
         if (!valorTotal || valorTotal <= 0) return res.status(400).json({ erro: 'O valor total da venda deve ser maior que zero.' });
 
-        // ---- TRANSACTION ----
         conexaoTransacao = await pool.getConnection();
         await conexaoTransacao.beginTransaction();
 
@@ -389,7 +376,7 @@ const atualizar = async (req, res) =>
             quantidade,
             canal,
             statusVenda,
-        });
+        }, conexaoTransacao);
         if (!atualizou) { await conexaoTransacao.rollback(); conexaoTransacao.release(); return res.status(500).json({ erro: 'Falha ao atualizar a venda.' }); }
 
         await conexaoTransacao.commit();
@@ -412,9 +399,6 @@ const atualizar = async (req, res) =>
     }
 };
 
-// ============================================
-// 5. DELETAR VENDA (itemvenda em cascade/separado)
-// ============================================
 const deletar = async (req, res) =>
 {
     const pool = modeloVenda.conexao;
@@ -429,7 +413,7 @@ const deletar = async (req, res) =>
         conexaoTransacao = await pool.getConnection();
         await conexaoTransacao.beginTransaction();
         await modeloItemVenda.deletarPorVendaId(conexaoTransacao, id);
-        const deletou = await modeloVenda.deletar(id, req.usuario.id);
+        const deletou = await modeloVenda.deletar(id, req.usuario.id, conexaoTransacao);
         if (!deletou) { await conexaoTransacao.rollback(); conexaoTransacao.release(); return res.status(500).json({ erro: 'Falha ao excluir a venda.' }); }
         await conexaoTransacao.commit();
         conexaoTransacao.release(); conexaoTransacao = null;

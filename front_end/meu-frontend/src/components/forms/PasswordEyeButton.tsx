@@ -1,10 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const EyeButton = styled.button.attrs({ type: 'button' })`
   width: 36px;
   height: 36px;
@@ -24,10 +20,6 @@ const EyeButton = styled.button.attrs({ type: 'button' })`
     border-color: var(--pl-blue-soft);
   }
 `;
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 interface PasswordEyeButtonProps {
   visualizando: boolean;

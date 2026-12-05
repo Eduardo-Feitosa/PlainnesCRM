@@ -1,21 +1,18 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const FieldWrapper = styled.div<{ $fullWidth?: boolean }>`
   width: 100%;
   max-width: ${({ $fullWidth }) => ($fullWidth ? '100%' : '500px')};
-  flex: 1 1 260px;
+  flex: 1 1 0;
+  min-width: 0;
 `;
 
 const FieldLabel = styled.label`
   display: block;
   font-weight: 600;
   font-size: 0.875rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.3rem;
   color: var(--pl-navy);
   font-family: 'Inter', sans-serif;
 
@@ -25,6 +22,7 @@ const FieldLabel = styled.label`
 const StyledTextarea = styled.textarea<{ $hasError?: boolean }>`
   width: 100%;
   min-height: 96px;
+  max-width: 100%;
   resize: vertical;
   padding: 0.85rem 1.1rem;
   background-color: #f7f7fc;
@@ -56,7 +54,7 @@ const StyledTextarea = styled.textarea<{ $hasError?: boolean }>`
 const ErrorText = styled.div`
   color: var(--pl-coral-dark);
   font-size: 0.75rem;
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
   font-weight: 500;
   font-family: 'Inter', sans-serif;
 `;
@@ -64,14 +62,10 @@ const ErrorText = styled.div`
 const HelperText = styled.div`
   color: var(--pl-muted);
   font-size: 0.75rem;
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
   font-weight: 500;
   font-family: 'Inter', sans-serif;
 `;
-
-// ============================================
-// TIPOS
-// ============================================
 
 export interface TextAreaFieldProps
   extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'prefix'>
@@ -82,10 +76,6 @@ export interface TextAreaFieldProps
     helperText?: string;
     fullWidth?: boolean;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const TextAreaField: React.FC<TextAreaFieldProps> = ({
     label,

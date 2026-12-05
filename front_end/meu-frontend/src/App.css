@@ -1,19 +1,17 @@
-/* Reset completo */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-/* Garantir que a página ocupe 100% da viewport */
 html, body, #root {
   width: 100%;
-  min-height: 100vh; /* Altura mínima igual à viewport */
+  min-height: 100vh;
   margin: 0;
   padding: 0;
 }
 
 body {
-  background-color: #f8f9fa; /* ou a cor de fundo que desejar */
-  font-family: 'Inter', sans-serif; /* se quiser global */
+  background-color: #f8f9fa;
+  font-family: 'Inter', sans-serif;
 }

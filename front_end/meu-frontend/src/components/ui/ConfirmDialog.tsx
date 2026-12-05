@@ -1,10 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 const Backdrop = styled.div<{ $show: boolean }>`
   position: fixed;
   inset: 0;
@@ -112,10 +108,6 @@ const DangerButton = styled.button`
   &:hover { background: #c83448; border-color: #c83448; }
 `;
 
-// ============================================
-// TIPOS
-// ============================================
-
 interface ConfirmDialogProps
 {
     show: boolean;
@@ -126,10 +118,6 @@ interface ConfirmDialogProps
     onCancel: () => void;
     onConfirm: () => void;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     show,

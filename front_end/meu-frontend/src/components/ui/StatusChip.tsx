@@ -2,10 +2,6 @@ import React from 'react';
 import styled from 'styled-components';
 import type { ClienteStatus } from '../../types/cliente';
 
-// ============================================
-// STYLED COMPONENTS
-// ============================================
-
 type Tone = 'success' | 'warning' | 'danger' | 'neutral';
 
 const Chip = styled.span<{ $tone: Tone; $dot: boolean }>`
@@ -45,10 +41,6 @@ const Dot = styled.span<{ $tone: Tone }>`
     '#6A6D8F'};
 `;
 
-// ============================================
-// HELPERS
-// ============================================
-
 export const toneForStatus = (status: string | null | undefined): Tone =>
 {
     if (!status) return 'neutral';
@@ -61,20 +53,12 @@ export const toneForStatus = (status: string | null | undefined): Tone =>
     }
 };
 
-// ============================================
-// TIPOS
-// ============================================
-
 interface StatusChipProps
 {
     label: ClienteStatus | string;
     tone?: Tone;
     dot?: boolean;
 }
-
-// ============================================
-// COMPONENTE PRINCIPAL
-// ============================================
 
 export const StatusChip: React.FC<StatusChipProps> = ({ label, tone, dot = true }) =>
 {

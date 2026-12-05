@@ -1,4 +1,3 @@
-// Modelo itemvenda: produtos incluídos em uma venda
 const conexao = require('../config/database');
 
 function formatarDecimal(valor)
@@ -11,7 +10,6 @@ function formatarDecimal(valor)
 
 const modeloItemVenda =
 {
-    // Cria UM item de venda individual
     criar: async (vendaId, produtoId, precoUnitario) =>
     {
         const [resultado] = await conexao.query(
@@ -26,7 +24,6 @@ const modeloItemVenda =
         return resultado.insertId;
     },
 
-    // Cria vários itens em lote (chamado dentro de transaction)
     criarLote: async (poolOrConexao, vendaId, itens) =>
     {
         const conex = poolOrConexao || conexao;
@@ -45,7 +42,6 @@ const modeloItemVenda =
         return true;
     },
 
-    // Lista todos itens de uma venda (com nome do produto via inner join)
     listarPorVendaId: async (vendaId) =>
     {
         const sql = `
@@ -69,7 +65,6 @@ const modeloItemVenda =
         }));
     },
 
-    // Deleta TODOS os itens de uma venda (usado quando refaz lista na edição)
     deletarPorVendaId: async (poolOrConexao, vendaId) =>
     {
         const conex = poolOrConexao || conexao;
