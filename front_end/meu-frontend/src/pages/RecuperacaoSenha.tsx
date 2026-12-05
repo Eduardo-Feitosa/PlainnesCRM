@@ -178,6 +178,7 @@ const RecuperacaoSenha = () => {
   const [email, setEmail] = useState('');
   const [senhaTemporaria, setSenhaTemporaria] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
+  const [confirmacaoNovaSenha, setConfirmacaoNovaSenha] = useState('');
 
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
@@ -208,6 +209,12 @@ const RecuperacaoSenha = () => {
       novosErros.novaSenha = erroNova;
     } else if (novaSenha === senhaTemporaria) {
       novosErros.novaSenha = 'A nova senha deve ser diferente da senha temporária';
+    }
+
+    if (!confirmacaoNovaSenha.trim()) {
+      novosErros.confirmacaoNovaSenha = 'Confirme a nova senha';
+    } else if (confirmacaoNovaSenha !== novaSenha) {
+      novosErros.confirmacaoNovaSenha = 'A confirmação não confere com a nova senha.';
     }
 
     setErrors(novosErros);
@@ -253,7 +260,8 @@ const RecuperacaoSenha = () => {
         body: JSON.stringify({
           email: email.trim(),
           senhaTemporaria: senhaTemporaria,
-          novaSenha: novaSenha
+          novaSenha: novaSenha,
+          confirmacaoNovaSenha: confirmacaoNovaSenha
         })
       });
 
@@ -287,6 +295,7 @@ const RecuperacaoSenha = () => {
     setEtapa('email');
     setSenhaTemporaria('');
     setNovaSenha('');
+    setConfirmacaoNovaSenha('');
     setErrors({});
     setErro('');
     setAviso('');
@@ -345,6 +354,19 @@ const RecuperacaoSenha = () => {
                 $hasError={!!errors.novaSenha}
               />
               {errors.novaSenha && <ErrorText>{errors.novaSenha}</ErrorText>}
+            </InputWrapper>
+
+            <InputWrapper>
+              <Instrucao>Repita a nova senha:</Instrucao>
+              <StyledInput
+                type="password"
+                placeholder="Confirmar nova senha"
+                maxLength={SENHA_MAX}
+                value={confirmacaoNovaSenha}
+                onChange={(e) => setConfirmacaoNovaSenha(e.target.value)}
+                $hasError={!!errors.confirmacaoNovaSenha}
+              />
+              {errors.confirmacaoNovaSenha && <ErrorText>{errors.confirmacaoNovaSenha}</ErrorText>}
             </InputWrapper>
           </>
         )}

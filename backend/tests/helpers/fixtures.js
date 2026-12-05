@@ -144,6 +144,7 @@ const limpar = async () =>
     if (criados.usuarios.length > 0)
     {
         const marcadores = criados.usuarios.map(() => '?').join(',');
+        await pool.query(`DELETE FROM venda WHERE usuarioId IN (${marcadores})`, criados.usuarios);
         await pool.query(`DELETE FROM usuario WHERE id IN (${marcadores})`, criados.usuarios);
         criados.usuarios.length = 0;
     }

@@ -357,7 +357,7 @@ const Cadastro = () =>
 
       if (!dataNascimento) novosErros.dataNascimento = 'Data de nascimento é obrigatória';
       else if (!validarIdade(dataNascimento)) {
-        novosErros.dataNascimento = 'Você deve ter pelo menos 18 anos';
+        novosErros.dataNascimento = 'Você deve ter pelo menos 18 anos para se cadastrar.';
       }
 
       if (!funcao.trim()) novosErros.funcao = 'Função é obrigatória';

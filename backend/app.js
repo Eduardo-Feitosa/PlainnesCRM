@@ -1,5 +1,5 @@
 const express = require('express');
-const cors = require('cors');
+const { middlewareCors } = require('./src/config/cors');
 const pool = require('./src/config/database');
 
 const rotasAuth = require('./src/routes/auth.routes');
@@ -18,7 +18,7 @@ const rotasAdmin = require('./src/routes/admin.routes');
 
 const app = express();
 
-app.use(cors());
+app.use(middlewareCors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

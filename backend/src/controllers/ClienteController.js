@@ -377,6 +377,10 @@ const deletar = async (req, res) =>
     }
     catch (error)
     {
+        if (error && (error.errno === 1451 || error.code === 'ER_ROW_IS_REFERENCED_2'))
+        {
+            return res.status(400).json({ erro: 'Não é possível excluir o cliente pois ele está associado a vendas.' });
+        }
         const fk = parseErroFkUsuario(error);
         if (fk) return res.status(fk.status).json({ erro: fk.msg, sessaoInvalida: !!fk.sessaoInvalida });
         console.error('❌ Erro ao deletar cliente:', error);

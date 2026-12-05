@@ -22,7 +22,6 @@
     "styled-components": "^6.5.0"
   },
   "devDependencies": {
-    "@copaio/react-cli": "^1.0.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.17",

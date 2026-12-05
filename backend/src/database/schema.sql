@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS `cliente` (
   PRIMARY KEY (`id`),
   KEY `usuarioId` (`usuarioId`),
   CONSTRAINT `cliente_ibfk_1` FOREIGN KEY (`usuarioId`) REFERENCES `usuario` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `cliente_chk_1` CHECK ((`sexo` in (_utf8mb4'Masculino',_utf8mb4'Feminino',_utf8mb4'Outro',_utf8mb4'Prefiro não informar'))),
+  CONSTRAINT `cliente_chk_1` CHECK ((`sexo` in (_utf8mb4'Masculino',_utf8mb4'Feminino',_utf8mb4'Outro'))),
   CONSTRAINT `cliente_chk_2` CHECK ((`statusCliente` in (_utf8mb4'Ativo',_utf8mb4'Inativo',_utf8mb4'Bloqueado')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS `itemvenda` (
   KEY `vendaId` (`vendaId`),
   KEY `produtoId` (`produtoId`),
   CONSTRAINT `itemvenda_ibfk_1` FOREIGN KEY (`vendaId`) REFERENCES `venda` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `itemvenda_ibfk_2` FOREIGN KEY (`produtoId`) REFERENCES `produto` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `itemvenda_ibfk_2` FOREIGN KEY (`produtoId`) REFERENCES `produto` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `itemvenda_chk_1` CHECK ((`precoUnitario` >= 0)),
   CONSTRAINT `itemvenda_chk_quantidade` CHECK ((`quantidade` >= 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -261,7 +261,7 @@ CREATE TABLE IF NOT EXISTS `venda` (
   KEY `usuarioId` (`usuarioId`),
   KEY `clienteId` (`clienteId`),
   CONSTRAINT `venda_ibfk_1` FOREIGN KEY (`usuarioId`) REFERENCES `usuario` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `venda_ibfk_2` FOREIGN KEY (`clienteId`) REFERENCES `cliente` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `venda_ibfk_2` FOREIGN KEY (`clienteId`) REFERENCES `cliente` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `venda_chk_1` CHECK ((`avaliacao` between 1 and 5)),
   CONSTRAINT `venda_chk_2` CHECK ((`valorTotal` >= 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

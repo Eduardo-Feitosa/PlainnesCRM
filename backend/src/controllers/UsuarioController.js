@@ -28,6 +28,25 @@ const gerarCodigoUnico = async () => {
   throw new Error('Não foi possível gerar um código único. Tente novamente.');
 };
 
+const IDADE_MINIMA = 18;
+const MENSAGEM_IDADE_MINIMA = 'Você deve ter pelo menos 18 anos para se cadastrar.';
+
+const temIdadeMinima = (data) =>
+{
+    const nasc = new Date(data);
+    if (Number.isNaN(nasc.getTime())) return false;
+    const hoje = new Date();
+    let idade = hoje.getFullYear() - nasc.getUTCFullYear();
+    const antesDoAniversario =
+        hoje.getMonth() < nasc.getUTCMonth() ||
+        (hoje.getMonth() === nasc.getUTCMonth() && hoje.getDate() < nasc.getUTCDate());
+    if (antesDoAniversario) idade -= 1;
+    return idade >= IDADE_MINIMA;
+};
+
+const validarIdadeMinima = (valor, helpers) =>
+    (temIdadeMinima(valor) ? valor : helpers.message(MENSAGEM_IDADE_MINIMA));
+
 const esquemaCadastro = Joi.object
   ({
     nome: Joi.string().min(3).max(70).required(),
@@ -46,7 +65,7 @@ const esquemaCadastro = Joi.object
     telefone: Joi.string().min(10).max(15).required(),
     setor: Joi.string().min(2).max(70).required(),
     cpf: Joi.string().length(11).when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.allow(null, '') }),
-    dataNascimento: Joi.date().when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.allow(null) }),
+    dataNascimento: Joi.date().custom(validarIdadeMinima).when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.allow(null) }),
     funcao: Joi.string().min(2).max(70).when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.forbidden().error(() => new Error('Função não é permitido para Pessoa Jurídica')) }),
     cnpj: Joi.string().length(14).when('tipo', { is: 'PJ', then: Joi.required(), otherwise: Joi.allow(null, '') }),
   });
@@ -71,7 +90,7 @@ const esquemaAtualizarDados = Joi.object
     telefone: Joi.string().min(10).max(15).required(),
     setor: Joi.string().min(2).max(70).required(),
     cpf: Joi.string().length(11).when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.allow(null, '') }),
-    dataNascimento: Joi.date().when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.allow(null) }),
+    dataNascimento: Joi.date().custom(validarIdadeMinima).when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.allow(null) }),
     funcao: Joi.string().min(2).max(70).when('tipo', { is: 'PF', then: Joi.required(), otherwise: Joi.forbidden().error(() => new Error('Função não é permitido para Pessoa Jurídica')) }),
     cnpj: Joi.string().length(14).when('tipo', { is: 'PJ', then: Joi.required(), otherwise: Joi.allow(null, '') }),
   });
@@ -93,6 +112,12 @@ const esquemaRedefinirSenha = Joi.object
     email: Joi.string().email().max(70).required(),
     senhaTemporaria: Joi.string().max(SENHA_MAX).required(),
     novaSenha: esquemaSenhaNova('nova senha'),
+    confirmacaoNovaSenha: Joi.string().valid(Joi.ref('novaSenha')).required()
+      .messages({
+        'any.only': 'A confirmação não confere com a nova senha.',
+        'any.required': 'Campo confirmação da nova senha é obrigatório.',
+        'string.empty': 'Campo confirmação da nova senha é obrigatório.',
+      }),
   });
 
 const MENSAGEM_RECUPERACAO_NEUTRA =
