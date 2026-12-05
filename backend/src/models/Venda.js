@@ -1,4 +1,5 @@
 const conexao = require('../config/database');
+const { formatarItem } = require('./ItemVenda');
 
 function formatarDecimal(valor)
 {
@@ -119,6 +120,7 @@ const modeloVenda =
                 i.id,
                 i.vendaId,
                 i.produtoId,
+                i.quantidade,
                 i.precoUnitario,
                 p.nome AS produtoNome
             FROM itemvenda i
@@ -132,12 +134,7 @@ const modeloVenda =
         {
             const vid = Number(it.vendaId);
             if (!mapaItens[vid]) mapaItens[vid] = [];
-            mapaItens[vid].push({
-                ...it,
-                quantidade: 1,
-                precoUnitario: formatarDecimal(it.precoUnitario),
-                subtotal: formatarDecimal(1 * Number(it.precoUnitario)),
-            });
+            mapaItens[vid].push(formatarItem(it));
         }
         for (const v of vendas) v.itens = mapaItens[v.id] || [];
         return vendas;
@@ -180,6 +177,7 @@ const modeloVenda =
                 i.id,
                 i.vendaId,
                 i.produtoId,
+                i.quantidade,
                 i.precoUnitario,
                 p.nome AS produtoNome
             FROM itemvenda i
@@ -188,12 +186,7 @@ const modeloVenda =
             ORDER BY i.id ASC
         `;
         const [itens] = await conexao.query(sqlItens, [id]);
-        venda.itens = itens.map((i) => ({
-            ...i,
-            quantidade: 1,
-            precoUnitario: formatarDecimal(i.precoUnitario),
-            subtotal: formatarDecimal(1 * Number(i.precoUnitario)),
-        }));
+        venda.itens = itens.map(formatarItem);
 
         return venda;
     },

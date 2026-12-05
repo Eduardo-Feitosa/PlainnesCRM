@@ -8,6 +8,7 @@ import { AvatarDisplay } from '../components/layout/AvatarDisplay';
 import { ToastMessage, type ToastVariant } from '../components/feedback/ToastMessage';
 import { useAuth, type UsuarioDados } from '../contexts/AuthContext';
 import { API_URL } from '../config/api';
+import { SENHA_MAX, DICA_REGRA_SENHA, validarSenhaNova } from '../utils/regrasSenha';
 
 const Eyebrow = styled.div`
   font-size: 0.68rem;
@@ -209,12 +210,6 @@ const validarIdade = (dataNasc: string): boolean =>
   return idade >= 18;
 };
 
-const validarFormatoSenha = (senha: string): boolean =>
-{
-  if (senha.length < 6 || senha.length > 8) return false;
-  if (!/[A-Za-z]/.test(senha)) return false;
-  return true;
-};
 
 type ErrorsMap = { [k: string]: string };
 
@@ -393,12 +388,9 @@ const Configuracoes: React.FC = () =>
     const err: ErrorsMap = {};
 
     if (!senhaAtual.trim()) err.senhaAtual = 'Senha atual é obrigatória';
-    else if (senhaAtual.length < 6 || senhaAtual.length > 8)
-      err.senhaAtual = 'Senha atual deve ter entre 6 e 8 caracteres';
 
-    if (!novaSenha.trim()) err.novaSenha = 'Nova senha é obrigatória';
-    else if (!validarFormatoSenha(novaSenha))
-      err.novaSenha = 'Nova senha deve ter 6-8 caracteres e pelo menos 1 letra';
+    const erroNova = validarSenhaNova(novaSenha, 'Nova senha');
+    if (erroNova) err.novaSenha = erroNova;
 
     if (!confirmacaoNovaSenha.trim()) err.confirmacaoNovaSenha = 'Confirme a nova senha';
     else if (confirmacaoNovaSenha !== novaSenha)
@@ -740,7 +732,7 @@ const Configuracoes: React.FC = () =>
               type={showSenhaAtual ? 'text' : 'password'}
               placeholder="Digite sua senha atual"
               required
-              maxLength={8}
+              maxLength={SENHA_MAX}
               value={senhaAtual}
               onChange={(e) => setSenhaAtual(e.target.value)}
               error={errorsSenha.senhaAtual}
@@ -757,11 +749,11 @@ const Configuracoes: React.FC = () =>
               type={showNovaSenha ? 'text' : 'password'}
               placeholder="Crie uma nova senha"
               required
-              maxLength={8}
+              maxLength={SENHA_MAX}
               value={novaSenha}
               onChange={(e) => setNovaSenha(e.target.value)}
               error={errorsSenha.novaSenha}
-              helperText="Mínimo de 6, máximo de 8 caracteres, pelo menos 1 letra."
+              helperText={DICA_REGRA_SENHA}
               suffix={
                 <PasswordEyeButton
                   visualizando={showNovaSenha}
@@ -775,7 +767,7 @@ const Configuracoes: React.FC = () =>
               type={showConfirmacaoNovaSenha ? 'text' : 'password'}
               placeholder="Digite a nova senha novamente"
               required
-              maxLength={8}
+              maxLength={SENHA_MAX}
               value={confirmacaoNovaSenha}
               onChange={(e) => setConfirmacaoNovaSenha(e.target.value)}
               error={errorsSenha.confirmacaoNovaSenha}

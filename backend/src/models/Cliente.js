@@ -23,10 +23,43 @@ const formatarDataSql = (valor) =>
     return `${ano}-${mes}-${dia}`;
 };
 
+const DIAS_SEM_INTERACAO = 30;
+
 const modeloCliente =
 {
+    DIAS_SEM_INTERACAO,
+
+    aplicarRegraInatividade: async (usuarioId, conex = conexao) =>
+    {
+        const [resultado] = await conex.query(
+            `UPDATE cliente
+             SET statusCliente = 'Inativo'
+             WHERE usuarioId = ?
+               AND statusCliente = 'Ativo'
+               AND ultimaInteracao < DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+            [usuarioId, DIAS_SEM_INTERACAO]
+        );
+        return resultado.affectedRows;
+    },
+
+    registrarInteracao: async (clienteId, usuarioId, dataInteracao, conex = conexao) =>
+    {
+        const [resultado] = await conex.query(
+            `UPDATE cliente
+             SET statusCliente = IF(
+                     statusCliente = 'Inativo'
+                     AND GREATEST(ultimaInteracao, ?) >= DATE_SUB(CURDATE(), INTERVAL ? DAY),
+                     'Ativo', statusCliente),
+                 ultimaInteracao = GREATEST(ultimaInteracao, ?)
+             WHERE id = ? AND usuarioId = ?`,
+            [dataInteracao, DIAS_SEM_INTERACAO, dataInteracao, clienteId, usuarioId]
+        );
+        return resultado.affectedRows > 0;
+    },
+
     listarTodos: async (usuarioId) =>
     {
+        await modeloCliente.aplicarRegraInatividade(usuarioId);
         const [linhas] = await conexao.query(
             'SELECT * FROM Cliente WHERE usuarioId = ? ORDER BY nome',
             [usuarioId]
@@ -95,9 +128,11 @@ const modeloCliente =
         (
             `UPDATE Cliente SET
             nome = ?, telefone = ?, email = ?, instagram = ?, sexo = ?, estado = ?,
-            dataNascimento = ?, descricao = ?, statusCliente = ?
+            dataNascimento = ?, descricao = ?,
+            ultimaInteracao = IF(statusCliente <> 'Ativo' AND ? = 'Ativo', CURDATE(), ultimaInteracao),
+            statusCliente = ?
             WHERE id = ? AND usuarioId = ?`,
-            [nome, telefone, email, instagram, sexo, estado, dataNascimento, descricao, status, id, usuarioId]
+            [nome, telefone, email, instagram, sexo, estado, dataNascimento, descricao, status, status, id, usuarioId]
         );
 
         return resultado.affectedRows > 0;

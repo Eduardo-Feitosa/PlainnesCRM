@@ -4,6 +4,7 @@ const modeloCliente = require('../models/Cliente');
 const modeloProduto = require('../models/Produto');
 const Joi = require('joi');
 const { enviarCSV, limparLinhaSegura, formatarDataBR, formatarDinheiroBR } = require('../utils/csv');
+const { QUANTIDADE_MIN, QUANTIDADE_MAX, VALOR_TOTAL_MAX, calcularTotaisDaVenda } = require('../utils/calculoVenda');
 
 const STATUS_VENDA_VALIDOS = ['Pendente', 'Em Andamento', 'Concluída', 'Cancelada'];
 const CANAIS_VENDA_VALIDOS = ['Facebook', 'Instagram', 'WhatsApp', 'Site', 'Outros'];
@@ -15,7 +16,14 @@ function msgMaiorZero(campo) { return { 'number.min': `campo ${campo} deve ser m
 
 const esquemaItem = Joi.object({
     produtoId: Joi.number().integer().positive().required().messages(numMsgVazio('produtoId')),
-    quantidade: Joi.number().integer().min(1).allow(null, '', 0).optional(),
+    quantidade: Joi.number().integer().min(QUANTIDADE_MIN).max(QUANTIDADE_MAX)
+        .empty(['', null]).default(1)
+        .messages({
+            'number.base': `campo quantidade precisa ser um número inteiro de ${QUANTIDADE_MIN} a ${QUANTIDADE_MAX}`,
+            'number.integer': `campo quantidade precisa ser um número inteiro de ${QUANTIDADE_MIN} a ${QUANTIDADE_MAX}`,
+            'number.min': `campo quantidade precisa ser um número inteiro de ${QUANTIDADE_MIN} a ${QUANTIDADE_MAX}`,
+            'number.max': `campo quantidade precisa ser um número inteiro de ${QUANTIDADE_MIN} a ${QUANTIDADE_MAX}`,
+        }),
     precoUnitario: Joi.number().precision(2).min(0.01).required()
         .messages({ ...numMsgVazio('preço unitário'), ...msgMaxCasas('preço unitário'), ...msgMaiorZero('preço unitário') }),
 });
@@ -139,23 +147,11 @@ function parseErroJoi(joiError)
     return { status: 400, body: { erro: String(msg) } };
 }
 
-function formatarDecimal(v)
+function erroDosTotais(valorTotal)
 {
-    if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
-    if (!Number.isFinite(n)) return null;
-    return Number(n.toFixed(2));
-}
-
-function calcularValorTotal(itens)
-{
-    let total = 0;
-    for (const it of itens)
-    {
-        const preco = Number(it.precoUnitario) || 0;
-        total += preco;
-    }
-    return formatarDecimal(total) || 0;
+    if (!valorTotal || valorTotal <= 0) return { erro: 'O valor total da venda deve ser maior que zero.' };
+    if (valorTotal > VALOR_TOTAL_MAX) return { erro: 'O valor total da venda excede o limite permitido (R$ 99.999.999,99).' };
+    return null;
 }
 
 function dataServidorISO()
@@ -267,13 +263,14 @@ const criar = async (req, res) =>
     let conexaoTransacao = null;
     try
     {
-        const { error } = esquemaCriarVenda.validate(req.body, { abortEarly: true });
+        const { error, value } = esquemaCriarVenda.validate(req.body, { abortEarly: true });
         if (error)
         {
             const j = parseErroJoi(error); return res.status(j.status).json(j.body);
         }
 
-        let { clienteId, dataVenda, avaliacao, observacao, canal, statusVenda, itens } = req.body;
+        let { clienteId, dataVenda, avaliacao, observacao, canal, statusVenda } = req.body;
+        const { itens } = value;
         if (!statusVenda) statusVenda = 'Pendente';
         dataVenda = normalizarDataVenda(dataVenda);
         avaliacao = normalizarAvaliacao(avaliacao);
@@ -286,9 +283,9 @@ const criar = async (req, res) =>
         const valProd = await validarProdutosUsuario(itens, req.usuario.id);
         if (!valProd.ok) return res.status(400).json({ erro: 'Produto não encontrado ou não pertence a este usuário.' });
 
-        const valorTotal = calcularValorTotal(itens);
-        const quantidade = Number(itens.length) | 0;
-        if (!valorTotal || valorTotal <= 0) return res.status(400).json({ erro: 'O valor total da venda deve ser maior que zero.' });
+        const { valorTotal, quantidade } = calcularTotaisDaVenda(itens);
+        const erroTotais = erroDosTotais(valorTotal);
+        if (erroTotais) return res.status(400).json(erroTotais);
 
         conexaoTransacao = await pool.getConnection();
         await conexaoTransacao.beginTransaction();
@@ -305,6 +302,8 @@ const criar = async (req, res) =>
         }, conexaoTransacao);
 
         await modeloItemVenda.criarLote(conexaoTransacao, idVenda, itens);
+
+        if (clienteId) await modeloCliente.registrarInteracao(clienteId, req.usuario.id, dataVenda, conexaoTransacao);
 
         await conexaoTransacao.commit();
         conexaoTransacao.release(); conexaoTransacao = null;
@@ -341,10 +340,11 @@ const atualizar = async (req, res) =>
         const existe = await modeloVenda.buscarPorId(id, req.usuario.id);
         if (!existe) return res.status(404).json({ erro: 'Venda não encontrada.' });
 
-        const { error } = esquemaAtualizarVenda.validate(req.body, { abortEarly: true });
+        const { error, value } = esquemaAtualizarVenda.validate(req.body, { abortEarly: true });
         if (error) { const j = parseErroJoi(error); return res.status(j.status).json(j.body); }
 
-        let { clienteId, dataVenda, avaliacao, observacao, canal, statusVenda, itens } = req.body;
+        let { clienteId, dataVenda, avaliacao, observacao, canal, statusVenda } = req.body;
+        const { itens } = value;
         if (!statusVenda) statusVenda = 'Pendente';
         dataVenda = normalizarDataVenda(dataVenda);
         avaliacao = normalizarAvaliacao(avaliacao);
@@ -357,9 +357,9 @@ const atualizar = async (req, res) =>
         const valProd = await validarProdutosUsuario(itens, req.usuario.id);
         if (!valProd.ok) return res.status(400).json({ erro: 'Produto não encontrado ou não pertence a este usuário.' });
 
-        const valorTotal = calcularValorTotal(itens);
-        const quantidade = Number(itens.length) | 0;
-        if (!valorTotal || valorTotal <= 0) return res.status(400).json({ erro: 'O valor total da venda deve ser maior que zero.' });
+        const { valorTotal, quantidade } = calcularTotaisDaVenda(itens);
+        const erroTotais = erroDosTotais(valorTotal);
+        if (erroTotais) return res.status(400).json(erroTotais);
 
         conexaoTransacao = await pool.getConnection();
         await conexaoTransacao.beginTransaction();
@@ -378,6 +378,8 @@ const atualizar = async (req, res) =>
             statusVenda,
         }, conexaoTransacao);
         if (!atualizou) { await conexaoTransacao.rollback(); conexaoTransacao.release(); return res.status(500).json({ erro: 'Falha ao atualizar a venda.' }); }
+
+        if (clienteId) await modeloCliente.registrarInteracao(clienteId, req.usuario.id, dataVenda, conexaoTransacao);
 
         await conexaoTransacao.commit();
         conexaoTransacao.release(); conexaoTransacao = null;

@@ -4,6 +4,9 @@ import { FormField } from '../forms/FormField';
 import { FormSelect } from '../forms/FormSelect';
 import { TextAreaField } from '../forms/TextAreaField';
 import { maskMoney, parseMoney, decimalCasas, formatMoneyBR } from '../../utils/masks';
+import {
+    QUANTIDADE_MIN, QUANTIDADE_MAX, quantidadeDoItem, subtotalDoItem, totaisDaVenda, erroQuantidade,
+} from '../../utils/calculoVenda';
 import { listarClientes } from '../../services/clientes';
 import { listarProdutos } from '../../services/produtos';
 import type { Cliente } from '../../types/cliente';
@@ -189,6 +192,29 @@ const RemoveItemBtn = styled.button`
   &:hover { background: #f9d7de; }
 `;
 
+const ItemQtdWrap = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  white-space: nowrap;
+
+  strong { font-weight: 700; color: #3b358c; }
+`;
+
+const ItemQtdInput = styled.input`
+  width: 72px;
+  height: 34px;
+  padding: 0 0.5rem;
+  border: 1px solid #d8d4ea;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-family: 'Inter', sans-serif;
+  text-align: center;
+
+  &:focus { outline: none; border-color: var(--pl-blue); }
+`;
+
 const TotalItensBox = styled.div`
   display: flex;
   align-items: center;
@@ -313,7 +339,7 @@ const emptyValues: VendaFormValues =
     itens: [],
 };
 
-type Errors = Partial<Record<keyof VendaFormValues | 'novoProdutoId' | 'novoProdutoPreco' | 'itens_vazio', string>>;
+type Errors = Partial<Record<keyof VendaFormValues | 'novoProdutoId' | 'novoProdutoPreco' | 'novoProdutoQtd' | 'itens_vazio', string>>;
 
 const STATUS_VALORES = STATUS_VENDA_OPCOES.map(o => o.value);
 const CANAIS_VALORES = CANAIS_VENDA_OPCOES.map(o => o.value);
@@ -350,6 +376,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
     const [novoProdutoId, setNovoProdutoId] = useState<number | null>(null);
     const [novoProdutoNome, setNovoProdutoNome] = useState('');
     const [novoProdutoPrecoMask, setNovoProdutoPrecoMask] = useState('');
+    const [novoProdutoQtd, setNovoProdutoQtd] = useState('1');
 
     const produtoWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -372,20 +399,22 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
     {
         if (initialValue)
         {
-            const itensNorm = (initialValue.itens || []).map((i) => ({
-                produtoId: Number(i.produtoId),
-                quantidade: 1,
-                precoUnitario: Number(i.precoUnitario),
-                produtoNome: i.produtoNome,
-                subtotal: i.subtotal ?? Number(i.precoUnitario),
-            }));
+            const itensNorm = (initialValue.itens || []).map((i) => {
+                const item = {
+                    produtoId: Number(i.produtoId),
+                    quantidade: quantidadeDoItem({ precoUnitario: Number(i.precoUnitario), quantidade: i.quantidade }),
+                    precoUnitario: Number(i.precoUnitario),
+                    produtoNome: i.produtoNome,
+                };
+                return { ...item, subtotal: subtotalDoItem(item) };
+            });
             setValues({
                 id: initialValue.id,
                 clienteId: initialValue.clienteId ?? null,
                 dataVenda: initialValue.dataVenda ? String(initialValue.dataVenda).slice(0, 10) : dataHojeISO(),
                 avaliacao: initialValue.avaliacao === null || initialValue.avaliacao === undefined ? '' : String(initialValue.avaliacao),
                 observacao: (initialValue as any).observacao ?? '',
-                quantidade: Number((initialValue as any).quantidade ?? itensNorm.length) | 0,
+                quantidade: totaisDaVenda(itensNorm).quantidade,
                 canal: initialValue.canal ?? '',
                 statusVenda: initialValue.statusVenda || 'Pendente',
                 itens: itensNorm,
@@ -403,6 +432,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         setNovoProdutoId(null);
         setNovoProdutoNome('');
         setNovoProdutoPrecoMask('');
+        setNovoProdutoQtd('1');
         setProdutoQuery('');
         setErrors({});
     }, [initialValue]);
@@ -419,14 +449,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         return () => document.removeEventListener('mousedown', onDocClick);
     }, []);
 
-    useEffect(() =>
-    {
-        setValues((prev) =>
-        {
-            const qtd = Number(prev.itens.length) | 0;
-            return prev.quantidade === qtd ? prev : { ...prev, quantidade: qtd };
-        });
-    }, [values.itens.length]);
+    const { valorTotal, quantidade: totalUnidades } = useMemo(() => totaisDaVenda(values.itens), [values.itens]);
 
     const clientesFiltrados = useMemo(() =>
     {
@@ -448,16 +471,6 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
             ((p.nicho || '').toLowerCase().includes(q))
         ).slice(0, 50);
     }, [produtos, produtoQuery]);
-
-    const valorTotal = useMemo(() =>
-    {
-        let total = 0;
-        for (const it of values.itens)
-        {
-            total += Number(it.precoUnitario || 0);
-        }
-        return Number((total).toFixed(2));
-    }, [values.itens]);
 
     const clienteSelecionadoNome = useMemo(() =>
     {
@@ -510,12 +523,14 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         setNovoProdutoNome('');
         setProdutoQuery('');
         setNovoProdutoPrecoMask('');
+        setNovoProdutoQtd('1');
         if (limparErrosTambem)
         {
             setErrors((prev) => ({
                 ...prev,
                 novoProdutoId: undefined,
                 novoProdutoPreco: undefined,
+                novoProdutoQtd: undefined,
             }));
         }
     };
@@ -532,16 +547,18 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
             const casas = decimalCasas(novoProdutoPrecoMask);
             if (casas !== null && casas > 2) novosErros.novoProdutoPreco = 'preço unitário máximo 2 casas decimais';
         }
+        const erroQtd = erroQuantidade(novoProdutoQtd);
+        if (erroQtd) novosErros.novoProdutoQtd = erroQtd;
         setErrors((prev) => ({ ...prev, ...novosErros }));
         if (Object.keys(novosErros).length) return;
 
-        const novoItem: ItemVenda = {
+        const base = {
             produtoId: novoProdutoId as number,
-            quantidade: 1,
+            quantidade: Number(novoProdutoQtd),
             precoUnitario: precoNum as number,
             produtoNome: novoProdutoNome,
-            subtotal: Number(((precoNum as number)).toFixed(2)),
         };
+        const novoItem: ItemVenda = { ...base, subtotal: subtotalDoItem(base) };
 
         setValues((prev) => ({ ...prev, itens: [...prev.itens, novoItem] }));
         setErrors((prev) => ({
@@ -576,6 +593,17 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         setValues((prev) => ({ ...prev, itens: prev.itens.filter((_, i) => i !== idx) }));
     };
 
+    const alterarQuantidadeItem = (idx: number, texto: string) =>
+    {
+        if (erroQuantidade(texto)) return;
+        const quantidade = Number(texto);
+        setValues((prev) => ({
+            ...prev,
+            itens: prev.itens.map((it, i) =>
+                i === idx ? { ...it, quantidade, subtotal: subtotalDoItem({ ...it, quantidade }) } : it),
+        }));
+    };
+
     const validar = (v: VendaFormValues): Errors =>
     {
         const erros: Errors = {};
@@ -608,7 +636,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
         };
         const itensFormatados = v.itens.map((it) => ({
             produtoId: Number(it.produtoId),
-            quantidade: 1,
+            quantidade: quantidadeDoItem(it),
             precoUnitario: Number(Number(it.precoUnitario).toFixed(2)),
         }));
         return {
@@ -616,7 +644,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
             dataVenda: v.dataVenda ? dateBRParaISO(v.dataVenda) : null,
             avaliacao: trimOuNull(v.avaliacao) === null ? null : Number(v.avaliacao),
             observacao: trimOuNull(v.observacao),
-            quantidade: Number(v.itens.length) | 0,
+            quantidade: totaisDaVenda(v.itens).quantidade,
             canal: trimOuNull(v.canal) || null,
             statusVenda: trimOuNull(v.statusVenda) || 'Pendente',
             itens: itensFormatados,
@@ -825,6 +853,27 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
                     />
                 </StableItemCol>
 
+                <StableItemCol $grow={1} $basis="120px" $minW={110} $padBot={22}>
+                    <FormField
+                        name="quantidadeItem"
+                        label="Quantidade"
+                        type="number"
+                        inputMode="numeric"
+                        min={QUANTIDADE_MIN}
+                        max={QUANTIDADE_MAX}
+                        step={1}
+                        value={novoProdutoQtd}
+                        error={errors.novoProdutoQtd}
+                        fullWidth
+                        onChange={(e) =>
+                        {
+                            setNovoProdutoQtd(e.target.value);
+                            if (!erroQuantidade(e.target.value))
+                                setErrors((prev) => ({ ...prev, novoProdutoQtd: undefined }));
+                        }}
+                    />
+                </StableItemCol>
+
                 <StableBtnCol>
                     <LabelSpacer>{" "}</LabelSpacer>
                     <AddItemBtn
@@ -847,8 +896,21 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
                     {values.itens.map((it, idx) => (
                         <ItemRow key={idx}>
                             <span>
-                                Produto {it.produtoNome ?? '(produto)'} 1x valor: {formatMoneyBR(it.precoUnitario)}
+                                {it.produtoNome ?? '(produto)'} · {formatMoneyBR(it.precoUnitario)} cada
                             </span>
+                            <ItemQtdWrap>
+                                <ItemQtdInput
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={QUANTIDADE_MIN}
+                                    max={QUANTIDADE_MAX}
+                                    step={1}
+                                    aria-label={`Quantidade de ${it.produtoNome ?? 'produto'}`}
+                                    value={quantidadeDoItem(it)}
+                                    onChange={(e) => alterarQuantidadeItem(idx, e.target.value)}
+                                />
+                                <strong>= {formatMoneyBR(subtotalDoItem(it))}</strong>
+                            </ItemQtdWrap>
                             <RemoveItemBtn type="button" onClick={() => removerItem(idx)}>
                                 Remover
                             </RemoveItemBtn>
@@ -862,8 +924,11 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
             )}
 
             <TotalItensBox>
-                <span>Total de itens</span>
-                <strong>{values.itens.length} {values.itens.length === 1 ? 'item' : 'itens'}</strong>
+                <span>Total de itens (soma das quantidades)</span>
+                <strong>
+                    {totalUnidades} {totalUnidades === 1 ? 'unidade' : 'unidades'}
+                    {values.itens.length > 0 && ` em ${values.itens.length} ${values.itens.length === 1 ? 'produto' : 'produtos'}`}
+                </strong>
             </TotalItensBox>
 
             <ValorTotalBox>

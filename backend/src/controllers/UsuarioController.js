@@ -4,6 +4,7 @@ const Joi = require('joi');
 const modeloSenhaTemporaria = require('../models/SenhaTemporaria');
 const { gerarSenhaTemporaria } = require('../utils/gerarSenhaTemporaria');
 const servicoEmail = require('../services/EmailService');
+const { esquemaSenhaNova, esquemaSenhaExistente, SENHA_MAX } = require('../utils/regrasSenha');
 
 const ROLES_VALIDOS = ['user', 'admin'];
 function normalizarRole(valorBruto) {
@@ -35,7 +36,7 @@ const esquemaCadastro = Joi.object
       'any.required': 'Nome de usuário é obrigatório'
     }),
     email: Joi.string().email().required(),
-    senha: Joi.string().min(6).max(8).required(),
+    senha: esquemaSenhaNova('senha'),
     tipo: Joi.string().valid('PF', 'PJ').required(),
     tipoPerfil: Joi.string().valid('publico', 'privado').required().messages
       ({
@@ -54,7 +55,7 @@ const esquemaLogin =
   Joi.object
     ({
       email: Joi.string().email().required(),
-      senha: Joi.string().min(6).max(8).required(),
+      senha: esquemaSenhaExistente('senha'),
     });
 
 const esquemaAtualizarDados = Joi.object
@@ -77,12 +78,9 @@ const esquemaAtualizarDados = Joi.object
 
 const esquemaAtualizarSenha = Joi.object
   ({
-    senhaAtual: Joi.string().min(6).max(8).required(),
-    novaSenha: Joi.string().min(6).max(8).pattern(/[A-Za-z]/).required()
-      .messages({
-        'string.pattern.base': 'Nova senha deve conter pelo menos 1 letra'
-      }),
-    confirmacaoNovaSenha: Joi.string().min(6).max(8).required(),
+    senhaAtual: esquemaSenhaExistente('senha atual'),
+    novaSenha: esquemaSenhaNova('nova senha'),
+    confirmacaoNovaSenha: esquemaSenhaExistente('confirmação da nova senha'),
   });
 
 const esquemaRecuperarSenha = Joi.object
@@ -93,11 +91,8 @@ const esquemaRecuperarSenha = Joi.object
 const esquemaRedefinirSenha = Joi.object
   ({
     email: Joi.string().email().max(70).required(),
-    senhaTemporaria: Joi.string().min(6).max(8).required(),
-    novaSenha: Joi.string().min(6).max(8).pattern(/[A-Za-z]/).required()
-      .messages({
-        'string.pattern.base': 'Nova senha deve conter pelo menos 1 letra'
-      }),
+    senhaTemporaria: Joi.string().max(SENHA_MAX).required(),
+    novaSenha: esquemaSenhaNova('nova senha'),
   });
 
 const MENSAGEM_RECUPERACAO_NEUTRA =

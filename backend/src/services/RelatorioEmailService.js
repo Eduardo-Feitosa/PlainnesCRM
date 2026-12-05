@@ -2,6 +2,9 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const nodemailer = require('nodemailer');
 const { formatarMoeda } = require('./RelatorioService');
+const RelatorioPdfService = require('./RelatorioPdfService');
+
+const AVISO_SEM_ALERTAS = 'Nada urgente hoje.';
 
 const ASSUNTO = 'PlainnessCRM - Atividades de hoje';
 const CABECALHO = 'Atividades de hoje';
@@ -42,6 +45,7 @@ const montarTexto = (relatorio) =>
     linhas.push('');
 
     linhas.push('O QUE PRECISA DA SUA ATENCAO');
+    if (!relatorio.alertas.length) linhas.push(AVISO_SEM_ALERTAS);
     for (const a of relatorio.alertas)
     {
         linhas.push(`- ${a.titulo}: ${a.mensagem}`);
@@ -91,6 +95,8 @@ const montarTexto = (relatorio) =>
         linhas.push('');
     }
 
+    linhas.push('O relatorio completo esta no PDF em anexo.');
+    linhas.push('');
     linhas.push('Voce recebe este e-mail porque ativou as notificacoes na pagina de');
     linhas.push('Relatorios do PlainnessCRM. Para parar, desative por la.');
 
@@ -127,7 +133,12 @@ const montarHtml = (relatorio) =>
               : ''}
           </td>
         </tr>`;
-    }).join('');
+    }).join('') || `
+        <tr>
+          <td style="padding:14px 18px;font-size:15px;color:#6b6a8f;font-style:italic;">
+            ${escapar(AVISO_SEM_ALERTAS)}
+          </td>
+        </tr>`;
 
     const resumoHtml = [
         d.melhorCliente
@@ -185,6 +196,9 @@ const montarHtml = (relatorio) =>
           ${resumoHtml}
         </ul>
         ${tarefasHtml}
+        <p style="margin:18px 0 0;font-size:14px;color:#1b1a4a;">
+          O relatório completo está no <strong>PDF em anexo</strong>.
+        </p>
       </td>
     </tr>
     <tr>
@@ -198,16 +212,17 @@ const montarHtml = (relatorio) =>
 </html>`;
 };
 
-const gravarNoOutbox = async (destinatario, html) =>
+const gravarNoOutbox = async (destinatario, html, pdf) =>
 {
     await fs.mkdir(PASTA_OUTBOX, { recursive: true });
 
     const carimbo = new Date().toISOString().replace(/[:.]/g, '-');
     const alvo = String(destinatario).replace(/[^a-z0-9]/gi, '_').slice(0, 40);
-    const caminho = path.join(PASTA_OUTBOX, `${carimbo}__${alvo}.html`);
+    const base = path.join(PASTA_OUTBOX, `${carimbo}__${alvo}`);
 
-    await fs.writeFile(caminho, html, 'utf8');
-    return caminho;
+    await fs.writeFile(`${base}.html`, html, 'utf8');
+    await fs.writeFile(`${base}.pdf`, pdf);
+    return { caminho: `${base}.html`, caminhoPdf: `${base}.pdf` };
 };
 
 let transporterPadrao = null;
@@ -227,18 +242,16 @@ const obterTransporter = () =>
 
 const entregar = async (destinatario, relatorio, transporterInjetado = null) =>
 {
-    if (!relatorio || !Array.isArray(relatorio.alertas) || relatorio.alertas.length === 0)
-    {
-        return { entregue: false, modo: 'nenhum', motivo: 'sem_alertas' };
-    }
+    if (!relatorio) return { entregue: false, modo: 'nenhum', motivo: 'sem_relatorio' };
 
     const html = montarHtml(relatorio);
+    const pdf = await RelatorioPdfService.gerarPdf(relatorio);
 
     if (!envioAtivo())
     {
-        const caminho = await gravarNoOutbox(destinatario, html);
-        console.log(`📄 [dry-run] relatório de ${destinatario} gravado em ${caminho}`);
-        return { entregue: false, modo: 'dry-run', caminho };
+        const { caminho, caminhoPdf } = await gravarNoOutbox(destinatario, html, pdf);
+        console.log(`📄 [dry-run] relatório de ${destinatario} gravado em ${caminho} (+ PDF)`);
+        return { entregue: false, modo: 'dry-run', caminho, caminhoPdf };
     }
 
     const transporter = transporterInjetado || obterTransporter();
@@ -248,6 +261,11 @@ const entregar = async (destinatario, relatorio, transporterInjetado = null) =>
         subject: ASSUNTO,
         text: montarTexto(relatorio),
         html,
+        attachments: [{
+            filename: RelatorioPdfService.nomeArquivo(relatorio),
+            content: pdf,
+            contentType: 'application/pdf',
+        }],
     });
 
     return { entregue: true, modo: 'smtp' };

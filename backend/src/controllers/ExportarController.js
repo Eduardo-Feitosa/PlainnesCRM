@@ -324,9 +324,12 @@ const exportarVendasCSV = async (req, res) =>
         const colunas = [
             { header: 'Cliente',        value: (v) => v.clienteNome || '' },
             { header: 'Produtos',       value: (v) => Array.isArray(v.itens)
-                ? v.itens.map((i) => String(i?.produtoNome || '')).filter(Boolean).join(', ')
+                ? v.itens
+                    .filter((i) => i?.produtoNome)
+                    .map((i) => `${Number(i.quantidade) || 1}x ${i.produtoNome}`)
+                    .join(', ')
                 : '' },
-            { header: 'Qtd. itens',     value: (v) => Number(v.quantidade ?? (Array.isArray(v.itens) ? v.itens.length : 0)) | 0 },
+            { header: 'Qtd. unidades',  value: (v) => Number(v.quantidade) | 0 },
             { header: 'Valor total',    value: (v) => formatarDinheiroBR(v.valorTotal) },
             { header: 'Data',           value: (v) => formatarDataBR(v.dataVenda) },
             { header: 'Canal',          value: (v) => v.canal || '' },

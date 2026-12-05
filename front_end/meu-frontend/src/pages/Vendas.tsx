@@ -10,6 +10,7 @@ import { ToastMessage, type ToastVariant } from '../components/feedback/ToastMes
 import { StatusChip } from '../components/ui/StatusChip';
 import { VendaForm } from '../components/vendas/VendaForm';
 import { formatMoneyBR, formatDateBR } from '../utils/masks';
+import { quantidadeDoItem, subtotalDoItem } from '../utils/calculoVenda';
 import { exportarCSVVendas } from '../services/vendas';
 import {
     atualizarVenda,
@@ -59,10 +60,12 @@ const normalizarVenda = (x: any): Venda =>
             id: typeof it.id !== 'undefined' ? Number(it.id) : undefined,
             vendaId: typeof it.vendaId !== 'undefined' ? Number(it.vendaId) : undefined,
             produtoId: Number(it.produtoId) | 0,
-            quantidade: 1,
+            quantidade: quantidadeDoItem({ precoUnitario: Number(it.precoUnitario ?? 0), quantidade: it.quantidade }),
             precoUnitario: Number(it.precoUnitario ?? 0) || 0,
             produtoNome: String(it.produtoNome || '').trim() || '(produto sem nome)',
-            subtotal: typeof it.subtotal !== 'undefined' ? Number(it.subtotal) : Number(it.precoUnitario ?? 0),
+            subtotal: typeof it.subtotal !== 'undefined'
+                ? Number(it.subtotal)
+                : subtotalDoItem({ precoUnitario: Number(it.precoUnitario ?? 0), quantidade: it.quantidade }),
         })),
     };
 };
@@ -818,9 +821,9 @@ const VendasPage: React.FC = () =>
                                     (verDetalhes.itens || []).map((it, idx) => (
                                         <DetailsRow key={it.id || idx}>
                                             <span>
-                                                Produto {it.produtoNome || '(produto)'} 1x valor: {formatMoneyBR(it.precoUnitario)}
+                                                {quantidadeDoItem(it)}x {it.produtoNome || '(produto)'} · {formatMoneyBR(it.precoUnitario)} cada
                                             </span>
-                                            <strong>{formatMoneyBR(it.subtotal ?? it.precoUnitario)}</strong>
+                                            <strong>{formatMoneyBR(it.subtotal ?? subtotalDoItem(it))}</strong>
                                         </DetailsRow>
                                     ))
                                 )}
@@ -834,7 +837,7 @@ const VendasPage: React.FC = () =>
                             )}
 
                             <DetailsSummary>
-                                <span>Total ({(verDetalhes.itens || []).length} itens)</span>
+                                <span>Total ({verDetalhes.quantidade} {verDetalhes.quantidade === 1 ? 'unidade' : 'unidades'})</span>
                                 <strong>{formatMoneyBR(verDetalhes.valorTotal)}</strong>
                             </DetailsSummary>
                             <CloseDetails type="button" onClick={() => setVerDetalhes(null)}>
@@ -866,7 +869,7 @@ const VendasPage: React.FC = () =>
                                 <tr>
                                     <Th>Cliente</Th>
                                     <Th>Produtos</Th>
-                                    <Th>Qtd. itens</Th>
+                                    <Th>Unidades</Th>
                                     <Th>Valor total</Th>
                                     <Th>Data</Th>
                                     <Th>Canal</Th>
@@ -904,7 +907,7 @@ const VendasPage: React.FC = () =>
                                                                 const pk = (it as any).id != null ? String((it as any).id) : `it-${idx}`;
                                                                 return (
                                                                     <ProdutoNome key={pk}>
-                                                                        · {String((it as any).produtoNome || '(produto)')}
+                                                                        · {quantidadeDoItem(it)}x {String((it as any).produtoNome || '(produto)')}
                                                                     </ProdutoNome>
                                                                 );
                                                             })}
@@ -924,7 +927,7 @@ const VendasPage: React.FC = () =>
                                         </Td>
                                         <Td>
                                             <QtdChip>
-                                                {Number(v.quantidade ?? (v.itens ? v.itens.length : 0)) | 0} itens
+                                                {Number(v.quantidade ?? (v.itens ? v.itens.length : 0)) | 0} {(Number(v.quantidade) | 0) === 1 ? 'unidade' : 'unidades'}
                                             </QtdChip>
                                         </Td>
                                         <Td>

@@ -25,22 +25,31 @@ const modeloAnalise =
                 c.telefone                             AS clienteTelefone,
                 c.statusCliente                        AS statusCliente,
                 c.dataCadastramento                    AS dataCadastramento,
-                COUNT(DISTINCT v.id)                   AS totalCompras,
+                COUNT(v.id)                            AS totalCompras,
                 COALESCE(SUM(v.valorTotal), 0)         AS valorTotal,
                 AVG(v.avaliacao)                       AS mediaAvaliacao,
                 MAX(v.dataVenda)                       AS ultimaCompra,
                 DATEDIFF(CURDATE(), MAX(v.dataVenda))  AS diasSemComprar,
-                COUNT(i.id)                            AS totalItens
+                COALESCE((
+                    SELECT SUM(i.quantidade)
+                    FROM itemvenda i
+                    INNER JOIN venda vi ON vi.id = i.vendaId
+                    WHERE vi.clienteId = c.id
+                      AND vi.usuarioId = c.usuarioId
+                      AND vi.statusVenda = ?
+                ), 0)                                  AS totalItens
             FROM cliente c
+            -- Os itens entram por subconsulta, e não por JOIN: juntar os itens
+            -- repetia a linha da venda uma vez por item e multiplicava
+            -- SUM(valorTotal) e distorcia AVG(avaliacao).
             LEFT JOIN venda v
                    ON v.clienteId = c.id
                   AND v.usuarioId = c.usuarioId
                   AND v.statusVenda = ?
-            LEFT JOIN itemvenda i ON i.vendaId = v.id
             WHERE c.usuarioId = ?
             GROUP BY c.id, c.nome, c.email, c.telefone, c.statusCliente, c.dataCadastramento
         `;
-        const [linhas] = await conexao.query(sql, [STATUS_CONCLUIDA, usuarioId]);
+        const [linhas] = await conexao.query(sql, [STATUS_CONCLUIDA, STATUS_CONCLUIDA, usuarioId]);
 
         return linhas.map((l) => ({
             clienteId: Number(l.clienteId),
@@ -128,8 +137,8 @@ const modeloAnalise =
                 p.nome                                AS produtoNome,
                 p.nicho                               AS nicho,
                 p.classificacaoPorPreco               AS classificacaoPorPreco,
-                COUNT(i.id)                           AS unidadesVendidas,
-                COALESCE(SUM(i.precoUnitario), 0)     AS receita,
+                COALESCE(SUM(i.quantidade), 0)                    AS unidadesVendidas,
+                COALESCE(SUM(i.precoUnitario * i.quantidade), 0)  AS receita,
                 AVG(v.avaliacao)                      AS mediaAvaliacao
             FROM itemvenda i
             INNER JOIN venda v   ON v.id = i.vendaId
@@ -157,8 +166,8 @@ const modeloAnalise =
         const sql = `
             SELECT
                 COALESCE(NULLIF(TRIM(p.classificacaoPorPreco), ''), 'Não classificado') AS classificacao,
-                COUNT(i.id)                                                             AS unidadesVendidas,
-                COALESCE(SUM(i.precoUnitario), 0)                                       AS receita
+                COALESCE(SUM(i.quantidade), 0)                                          AS unidadesVendidas,
+                COALESCE(SUM(i.precoUnitario * i.quantidade), 0)                        AS receita
             FROM itemvenda i
             INNER JOIN venda v   ON v.id = i.vendaId
             INNER JOIN produto p ON p.id = i.produtoId
@@ -233,7 +242,7 @@ const modeloAnalise =
                 v.canal                           AS canal,
                 v.clienteId                       AS clienteId,
                 c.nome                            AS clienteNome,
-                COUNT(i.id)                       AS totalItens
+                COALESCE(SUM(i.quantidade), 0)    AS totalItens
             FROM venda v
             LEFT JOIN cliente c   ON c.id = v.clienteId
             LEFT JOIN itemvenda i ON i.vendaId = v.id

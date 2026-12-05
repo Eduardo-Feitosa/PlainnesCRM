@@ -93,21 +93,66 @@ test('entregar NÃO chama sendMail com a flag desligada: grava no outbox', async
     const conteudo = fs.readFileSync(resultado.caminho, 'utf8');
     assert.match(conteudo, /Atividades de hoje/);
 
+    assert.ok(resultado.caminhoPdf && fs.existsSync(resultado.caminhoPdf));
+    assert.strictEqual(fs.readFileSync(resultado.caminhoPdf).subarray(0, 5).toString('latin1'), '%PDF-');
+
     fs.unlinkSync(resultado.caminho);
+    fs.unlinkSync(resultado.caminhoPdf);
 });
 
-test('relatório sem alertas não gera e-mail nenhum', async () =>
+test('com a flag ligada, envia o e-mail com o PDF do relatório anexado', async () =>
 {
-    process.env.EMAIL_RELATORIO_ENVIO_ATIVO = 'false';
+    process.env.EMAIL_RELATORIO_ENVIO_ATIVO = 'true';
+    try
+    {
+        const enviados = [];
+        const transporterFalso = { sendMail: async (msg) => { enviados.push(msg); } };
 
-    const resultado = await RelatorioEmailService.entregar(
-        'eduardo@teste.local', relatorioFalso({ alertas: [] }), null
-    );
+        const resultado = await RelatorioEmailService.entregar(
+            'eduardo@teste.local', relatorioFalso(), transporterFalso
+        );
 
-    assert.strictEqual(resultado.entregue, false);
-    assert.strictEqual(resultado.modo, 'nenhum');
-    assert.strictEqual(resultado.motivo, 'sem_alertas');
-    assert.strictEqual(resultado.caminho, undefined);
+        assert.strictEqual(resultado.entregue, true);
+        assert.strictEqual(resultado.modo, 'smtp');
+        assert.strictEqual(enviados.length, 1);
+
+        const [msg] = enviados;
+        assert.strictEqual(msg.to, 'eduardo@teste.local');
+        assert.match(msg.html, /Atividades de hoje/);
+        assert.strictEqual(msg.attachments.length, 1);
+        const [anexo] = msg.attachments;
+        assert.match(anexo.filename, /^relatorio-plainness-\d{4}-\d{2}-\d{2}\.pdf$/);
+        assert.strictEqual(anexo.contentType, 'application/pdf');
+        assert.strictEqual(anexo.content.subarray(0, 5).toString('latin1'), '%PDF-');
+    }
+    finally
+    {
+        process.env.EMAIL_RELATORIO_ENVIO_ATIVO = 'false';
+    }
+});
+
+test('relatório sem alertas também é enviado, com o aviso "Nada urgente hoje."', async () =>
+{
+    process.env.EMAIL_RELATORIO_ENVIO_ATIVO = 'true';
+    try
+    {
+        const enviados = [];
+        const transporterFalso = { sendMail: async (msg) => { enviados.push(msg); } };
+
+        const resultado = await RelatorioEmailService.entregar(
+            'eduardo@teste.local', relatorioFalso({ alertas: [] }), transporterFalso
+        );
+
+        assert.strictEqual(resultado.modo, 'smtp');
+        assert.strictEqual(enviados.length, 1);
+        assert.match(enviados[0].html, /Nada urgente hoje\./);
+        assert.match(enviados[0].text, /Nada urgente hoje\./);
+        assert.strictEqual(enviados[0].attachments.length, 1);
+    }
+    finally
+    {
+        process.env.EMAIL_RELATORIO_ENVIO_ATIVO = 'false';
+    }
 });
 
 test('envioAtivo só é verdadeiro com a string exata "true"', () =>

@@ -1,4 +1,5 @@
 const modeloAnalise = require('../models/Analise');
+const modeloCliente = require('../models/Cliente');
 
 const MIN_CLIENTES_QUINTIL = 10;
 
@@ -164,6 +165,8 @@ const AnaliseController =
             const usuarioId = obterUsuarioId(req);
             if (!usuarioId) return res.status(401).json({ erro: 'Sessão inválida' });
 
+            await modeloCliente.aplicarRegraInatividade(usuarioId);
+
             const [
                 clientes,
                 vendasPorMes,
@@ -226,6 +229,8 @@ const AnaliseController =
         {
             const usuarioId = obterUsuarioId(req);
             if (!usuarioId) return res.status(401).json({ erro: 'Sessão inválida' });
+
+            await modeloCliente.aplicarRegraInatividade(usuarioId);
 
             const [clientes, leads] = await Promise.all([
                 modeloAnalise.metricasPorCliente(usuarioId),

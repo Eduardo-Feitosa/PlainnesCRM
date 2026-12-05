@@ -98,6 +98,9 @@ test('executarCiclo grava no outbox e marca o envio, sem enviar e-mail', async (
     assert.strictEqual(meu.modo, 'dry-run');
     assert.ok(fs.existsSync(meu.caminho));
     gerados.push(meu.caminho);
+    const pdf = meu.caminho.replace(/\.html$/, '.pdf');
+    assert.ok(fs.existsSync(pdf), 'o PDF do anexo deveria ter sido gravado');
+    gerados.push(pdf);
 
     const prefSalva = await modeloPreferencia.buscarPorUsuario(dono.id);
     assert.ok(prefSalva.ultimoEnvioEm, 'ultimoEnvioEm deveria ter sido preenchido');

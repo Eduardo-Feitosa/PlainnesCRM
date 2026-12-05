@@ -1,4 +1,5 @@
 const modeloAnalise = require('../models/Analise');
+const modeloCliente = require('../models/Cliente');
 const modeloRelatorio = require('../models/Relatorio');
 const AnaliseController = require('../controllers/AnaliseController');
 
@@ -120,6 +121,8 @@ const montarAlertas = (dados) =>
 
 const montarRelatorio = async (usuarioId, usuario) =>
 {
+    await modeloCliente.aplicarRegraInatividade(usuarioId);
+
     const [
         metricas,
         topProdutos,

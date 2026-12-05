@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 
 import { API_URL } from '../config/api';
+import { SENHA_MAX, validarSenhaNova } from '../utils/regrasSenha';
 
 const PageWrapper = styled.div`
   position: relative;
@@ -168,13 +169,6 @@ const BotaoTexto = styled.button`
   }
 `;
 
-const validarRegrasDeSenha = (valor: string, rotulo: string): string | null => {
-  if (!valor.trim()) return `${rotulo} é obrigatória`;
-  if (valor.length < 6) return `${rotulo} deve ter pelo menos 6 caracteres`;
-  if (valor.length > 8) return `${rotulo} deve ter no máximo 8 caracteres`;
-  if (!/[A-Za-z]/.test(valor)) return `${rotulo} deve conter pelo menos 1 letra`;
-  return null;
-};
 
 const RecuperacaoSenha = () => {
   const navigate = useNavigate();
@@ -207,10 +201,9 @@ const RecuperacaoSenha = () => {
   const validarRedefinicao = (): boolean => {
     const novosErros: { [key: string]: string } = {};
 
-    const erroTemporaria = validarRegrasDeSenha(senhaTemporaria, 'Senha temporária');
-    if (erroTemporaria) novosErros.senhaTemporaria = erroTemporaria;
+    if (!senhaTemporaria.trim()) novosErros.senhaTemporaria = 'Senha temporária é obrigatória';
 
-    const erroNova = validarRegrasDeSenha(novaSenha, 'Nova senha');
+    const erroNova = validarSenhaNova(novaSenha, 'Nova senha');
     if (erroNova) {
       novosErros.novaSenha = erroNova;
     } else if (novaSenha === senhaTemporaria) {
@@ -345,8 +338,8 @@ const RecuperacaoSenha = () => {
               <Instrucao>Digite a sua nova senha:</Instrucao>
               <StyledInput
                 type="password"
-                placeholder="Nova senha"
-                maxLength={8}
+                placeholder="Nova senha (15 a 64 caracteres, letra e número)"
+                maxLength={SENHA_MAX}
                 value={novaSenha}
                 onChange={(e) => setNovaSenha(e.target.value)}
                 $hasError={!!errors.novaSenha}

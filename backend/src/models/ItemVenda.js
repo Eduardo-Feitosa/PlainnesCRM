@@ -1,4 +1,5 @@
 const conexao = require('../config/database');
+const { quantidadeDoItem, subtotalDoItem } = require('../utils/calculoVenda');
 
 function formatarDecimal(valor)
 {
@@ -8,16 +9,29 @@ function formatarDecimal(valor)
     return Number(n.toFixed(2));
 }
 
+function formatarItem(i)
+{
+    return {
+        ...i,
+        quantidade: quantidadeDoItem(i),
+        precoUnitario: formatarDecimal(i.precoUnitario),
+        subtotal: subtotalDoItem(i),
+    };
+}
+
 const modeloItemVenda =
 {
-    criar: async (vendaId, produtoId, precoUnitario) =>
+    formatarItem,
+
+    criar: async (vendaId, produtoId, precoUnitario, quantidade = 1) =>
     {
         const [resultado] = await conexao.query(
-            `INSERT INTO itemvenda (vendaId, produtoId, precoUnitario)
-             VALUES (?, ?, ?)`,
+            `INSERT INTO itemvenda (vendaId, produtoId, quantidade, precoUnitario)
+             VALUES (?, ?, ?, ?)`,
             [
                 vendaId,
                 produtoId,
+                quantidadeDoItem({ quantidade }),
                 formatarDecimal(precoUnitario),
             ]
         );
@@ -30,11 +44,12 @@ const modeloItemVenda =
         for (const item of itens)
         {
             await conex.query(
-                `INSERT INTO itemvenda (vendaId, produtoId, precoUnitario)
-                 VALUES (?, ?, ?)`,
+                `INSERT INTO itemvenda (vendaId, produtoId, quantidade, precoUnitario)
+                 VALUES (?, ?, ?, ?)`,
                 [
                     vendaId,
                     Number(item.produtoId),
+                    quantidadeDoItem(item),
                     formatarDecimal(item.precoUnitario),
                 ]
             );
@@ -49,6 +64,7 @@ const modeloItemVenda =
                 i.id,
                 i.vendaId,
                 i.produtoId,
+                i.quantidade,
                 i.precoUnitario,
                 p.nome AS produtoNome
             FROM itemvenda i
@@ -57,12 +73,7 @@ const modeloItemVenda =
             ORDER BY i.id ASC
         `;
         const [linhas] = await conexao.query(sql, [vendaId]);
-        return linhas.map((i) => ({
-            ...i,
-            quantidade: 1,
-            precoUnitario: formatarDecimal(i.precoUnitario),
-            subtotal: formatarDecimal(1 * Number(i.precoUnitario)),
-        }));
+        return linhas.map(formatarItem);
     },
 
     deletarPorVendaId: async (poolOrConexao, vendaId) =>

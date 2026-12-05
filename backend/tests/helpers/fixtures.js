@@ -84,6 +84,13 @@ const criarCliente = async (usuarioId, dados = {}) =>
             dados.dataCadastramento || '2026-01-10',
         ]
     );
+    if (dados.diasSemInteracao !== undefined)
+    {
+        await pool.query(
+            'UPDATE cliente SET ultimaInteracao = DATE_SUB(CURDATE(), INTERVAL ? DAY) WHERE id = ?',
+            [dados.diasSemInteracao, resultado.insertId]
+        );
+    }
     return resultado.insertId;
 };
 
@@ -123,11 +130,11 @@ const criarVenda = async (usuarioId, clienteId, dados = {}) =>
     return resultado.insertId;
 };
 
-const criarItemVenda = async (vendaId, produtoId, precoUnitario = 100) =>
+const criarItemVenda = async (vendaId, produtoId, precoUnitario = 100, quantidade = 1) =>
 {
     const [resultado] = await pool.query(
-        'INSERT INTO itemvenda (vendaId, produtoId, precoUnitario) VALUES (?, ?, ?)',
-        [vendaId, produtoId, precoUnitario]
+        'INSERT INTO itemvenda (vendaId, produtoId, quantidade, precoUnitario) VALUES (?, ?, ?, ?)',
+        [vendaId, produtoId, quantidade, precoUnitario]
     );
     return resultado.insertId;
 };

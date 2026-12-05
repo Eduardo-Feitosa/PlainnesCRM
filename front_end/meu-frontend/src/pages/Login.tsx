@@ -5,6 +5,7 @@ import { useAuth, type UsuarioDados } from '../contexts/AuthContext';
 import logo from '../assets/LogotipoLogin.png?inline';
 
 import { API_URL } from '../config/api';
+import { SENHA_MAX } from '../utils/regrasSenha';
 
 const PageWrapper = styled.div`
   position: relative;
@@ -170,18 +171,6 @@ const Login = () => {
     {
       novosErros.senha = 'Senha é obrigatória';
     }
-    else if (senha.length < 6)
-    {
-      novosErros.senha = 'Senha deve ter pelo menos 6 caracteres';
-    }
-    else if (senha.length > 8)
-    {
-      novosErros.senha = 'Senha deve ter no máximo 8 caracteres';
-    }
-    else if (!/[A-Za-z]/.test(senha))
-    {
-      novosErros.senha = 'Senha deve conter pelo menos 1 letra';
-    }
 
     setErrors(novosErros);
     setErro('');
@@ -268,7 +257,7 @@ const Login = () => {
           <StyledInput
             type="password"
             placeholder="Senha"
-            maxLength={8}
+            maxLength={SENHA_MAX}
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             $hasError={!!errors.senha}

@@ -238,6 +238,7 @@ const maskTelefone = (value: string): string =>
 };
 
 import { API_URL } from '../config/api';
+import { SENHA_MAX, validarSenhaNova } from '../utils/regrasSenha';
 
 const Cadastro = () => 
 {
@@ -346,10 +347,8 @@ const Cadastro = () =>
       novosErros.email = 'Email inválido';
     }
 
-    if (!senha.trim()) novosErros.senha = 'Senha é obrigatória';
-    else if (senha.length < 6) novosErros.senha = 'Senha deve ter pelo menos 6 caracteres';
-    else if (senha.length > 8) novosErros.senha = 'Senha deve ter no máximo 8 caracteres';
-    else if (!/[A-Za-z]/.test(senha)) novosErros.senha = 'Senha deve conter pelo menos 1 letra';
+    const erroSenha = validarSenhaNova(senha);
+    if (erroSenha) novosErros.senha = erroSenha;
 
     if (tipoPessoa === 'PF') 
     {
@@ -498,8 +497,8 @@ const handleSubmit = async (e: React.FormEvent) =>
           <FieldGroup>
             <StyledInput
               type="password"
-              placeholder="Senha"
-              maxLength={8}
+              placeholder="Senha (15 a 64 caracteres, letra e número)"
+              maxLength={SENHA_MAX}
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               $hasError={!!errors.senha}
