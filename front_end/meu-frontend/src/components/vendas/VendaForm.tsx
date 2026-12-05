@@ -619,7 +619,7 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
             if (!Number.isInteger(nota) || nota < 1 || nota > 5)
                 erros.avaliacao = 'campo avaliação precisa ser uma nota de 1 a 5';
         }
-        if (v.observacao && v.observacao.length > 45) erros.observacao = 'campo observações pode ter no máximo 45 caracteres';
+        if (v.observacao && v.observacao.length > 255) erros.observacao = 'campo observações pode ter no máximo 255 caracteres';
         if (v.statusVenda && !STATUS_VALORES.includes(v.statusVenda as any)) erros.statusVenda = 'status da venda inválido';
         if (v.canal && !CANAIS_VALORES.includes(v.canal as any)) erros.canal = 'canal da venda inválido';
         if (!v.itens || v.itens.length === 0) erros.itens_vazio = 'venda precisa ter pelo menos 1 item';
@@ -939,12 +939,12 @@ export const VendaForm: React.FC<VendaFormProps> = ({ initialValue, onSubmit, on
             <TextAreaField
                 name="observacao"
                 label="Observações / Informações adicionais"
-                placeholder="Opcional. Anotações curtas sobre a venda (até 45 caracteres)."
-                maxLength={45}
+                placeholder="Opcional. Anotações sobre a venda (até 255 caracteres)."
+                maxLength={255}
                 required={false}
                 value={values.observacao ?? ''}
                 error={errors.observacao}
-                helperText={errors.observacao ? undefined : `${(values.observacao ?? '').length} / 45 caracteres`}
+                helperText={errors.observacao ? undefined : `${(values.observacao ?? '').length} / 255 caracteres`}
                 fullWidth
                 onChange={(e) => setField('observacao', e.target.value)}
             />

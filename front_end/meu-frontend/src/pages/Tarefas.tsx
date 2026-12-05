@@ -13,7 +13,7 @@ import {
     listarTarefas, buscarTarefaPorId, criarTarefa, atualizarTarefa, deletarTarefa, atualizarStatusTarefa,
 } from '../services/tarefas';
 import type { Equipe } from '../types/equipe';
-import type { StatusAtribuicao, Tarefa, TarefaDetalhe, TarefaFormValues } from '../types/tarefa';
+import type { StatusAtribuicao, StatusTarefa, Tarefa, TarefaDetalhe, TarefaFormValues } from '../types/tarefa';
 
 const PrimaryButton = styled.button`
   min-width: 170px;
@@ -166,7 +166,7 @@ const Tarefas: React.FC = () =>
         {
             const lista = await listarTarefas({
                 equipeId: filtroEquipe ? Number(filtroEquipe) : null,
-                status: (filtroStatus || null) as StatusAtribuicao | null,
+                status: (filtroStatus || null) as StatusTarefa | null,
                 termo: termoDebounced.trim() || null,
                 apenasMinhas,
             });
@@ -320,8 +320,8 @@ const Tarefas: React.FC = () =>
                     <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} aria-label="Filtrar por status">
                         <option value="">Todos os status</option>
                         <option value="pendente">Pendente</option>
-                        <option value="aceito">Em andamento</option>
-                        <option value="concluido">Concluída</option>
+                        <option value="em andamento">Em andamento</option>
+                        <option value="concluida">Concluída</option>
                     </select>
                     <input
                         type="search"

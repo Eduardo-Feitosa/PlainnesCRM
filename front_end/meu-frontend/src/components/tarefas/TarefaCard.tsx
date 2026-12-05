@@ -2,7 +2,9 @@ import React from 'react';
 import styled from 'styled-components';
 import { StatusChip } from '../ui/StatusChip';
 import { formatDateTimeBR } from '../../utils/masks';
-import { rotuloStatus, type StatusAtribuicao, type Tarefa } from '../../types/tarefa';
+import {
+    rotuloStatus, rotuloStatusTarefa, type StatusAtribuicao, type StatusTarefa, type Tarefa,
+} from '../../types/tarefa';
 
 const TRES_DIAS_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -15,6 +17,13 @@ export const situacaoPrazo = (prazo: string | null, agora: number = Date.now()):
     if (diferenca < 0) return 'vencido';
     if (diferenca <= TRES_DIAS_MS) return 'proximo';
     return 'normal';
+};
+
+const toneDoStatusTarefa = (status: StatusTarefa) =>
+{
+    if (status === 'concluida') return 'success' as const;
+    if (status === 'em andamento') return 'warning' as const;
+    return 'neutral' as const;
 };
 
 const toneDoStatus = (status: StatusAtribuicao | null) =>
@@ -42,6 +51,12 @@ const Topo = styled.div`
   gap: 0.75rem;
   flex-wrap: wrap;
   min-width: 0;
+`;
+
+const SelosStatus = styled.div`
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 `;
 
 const Nome = styled.h4`
@@ -129,17 +144,22 @@ export interface TarefaCardProps
 export const TarefaCard: React.FC<TarefaCardProps> = ({ tarefa, onEditar, onExcluir, onMudarStatus, agora }) =>
 {
     const situacao = situacaoPrazo(tarefa.prazo, agora);
-    const tudoConcluido = tarefa.totalAtribuidos > 0 && tarefa.totalConcluidos === tarefa.totalAtribuidos;
-    const alerta = situacao === 'vencido' && !tudoConcluido;
+    const statusGeral: StatusTarefa = tarefa.status ?? 'pendente';
+    const alerta = situacao === 'vencido' && statusGeral !== 'concluida';
 
     return (
         <Card $alerta={alerta}>
             <Topo>
                 <Nome>{tarefa.nome}</Nome>
-                <StatusChip
-                    label={tudoConcluido ? 'Concluída' : tarefa.meuStatus ? rotuloStatus[tarefa.meuStatus] : 'Sem status'}
-                    tone={tudoConcluido ? 'success' : toneDoStatus(tarefa.meuStatus)}
-                />
+                <SelosStatus>
+                    <StatusChip label={rotuloStatusTarefa[statusGeral]} tone={toneDoStatusTarefa(statusGeral)} />
+                    {tarefa.meuStatus && (
+                        <StatusChip
+                            label={`Você: ${rotuloStatus[tarefa.meuStatus]}`}
+                            tone={toneDoStatus(tarefa.meuStatus)}
+                        />
+                    )}
+                </SelosStatus>
             </Topo>
 
             {tarefa.descricao && <Descricao>{tarefa.descricao}</Descricao>}

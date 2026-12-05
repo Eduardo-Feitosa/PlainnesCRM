@@ -60,6 +60,7 @@ function formatarTarefa(linha, usuarioId)
         nome: linha.nome,
         descricao: linha.descricao,
         prazo: linha.prazo,
+        status: linha.status,
         equipeId: linha.equipeId,
         equipeNome: linha.equipeNome,
         criadoPor: linha.criadoPor,
@@ -77,7 +78,7 @@ const listar = async (req, res) =>
     {
         const filtros = {
             equipeId: idValido(req.query.equipeId),
-            status: STATUS_ATRIBUICAO.includes(req.query.status) ? req.query.status : null,
+            status: modeloTarefa.STATUS_TAREFA.includes(req.query.status) ? req.query.status : null,
             termo: (req.query.termo || '').toString().trim() || null,
             apenasMinhas: req.query.apenasMinhas === 'true',
         };

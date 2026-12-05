@@ -1,5 +1,7 @@
 export type StatusAtribuicao = 'pendente' | 'aceito' | 'concluido';
 
+export type StatusTarefa = 'pendente' | 'em andamento' | 'concluida';
+
 export interface AtribuidoTarefa
 {
     usuarioId: number;
@@ -16,6 +18,7 @@ export interface Tarefa
     nome: string;
     descricao: string | null;
     prazo: string | null;
+    status: StatusTarefa;
     equipeId: number;
     equipeNome: string;
     criadoPor: number;
@@ -43,7 +46,7 @@ export interface TarefaFormValues
 export interface FiltrosTarefa
 {
     equipeId?: number | null;
-    status?: StatusAtribuicao | null;
+    status?: StatusTarefa | null;
     termo?: string | null;
     apenasMinhas?: boolean;
 }
@@ -52,4 +55,10 @@ export const rotuloStatus: Record<StatusAtribuicao, string> = {
     pendente: 'Pendente',
     aceito: 'Em andamento',
     concluido: 'Concluída',
+};
+
+export const rotuloStatusTarefa: Record<StatusTarefa, string> = {
+    pendente: 'Pendente',
+    'em andamento': 'Em andamento',
+    concluida: 'Concluída',
 };

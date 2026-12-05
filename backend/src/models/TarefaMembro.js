@@ -1,4 +1,5 @@
 const conexao = require('../config/database');
+const { recalcularStatus } = require('./Tarefa');
 
 const modeloTarefaMembro =
 {
@@ -33,6 +34,7 @@ const modeloTarefaMembro =
              VALUES (?, ?, 'pendente', NOW())`,
             [tarefaId, usuarioId]
         );
+        await recalcularStatus(tarefaId, conex);
     },
 
     removerAtribuicoes: async (poolOrConexao, tarefaId, usuarioIds) =>
@@ -44,6 +46,7 @@ const modeloTarefaMembro =
             `DELETE FROM tarefamembro WHERE tarefaId = ? AND usuarioId IN (${marcadores})`,
             [tarefaId, ...usuarioIds]
         );
+        await recalcularStatus(tarefaId, conex);
     },
 
     filtrarMembrosAtivos: async (equipeId, usuarioIds) =>
@@ -73,6 +76,7 @@ const modeloTarefaMembro =
             'UPDATE tarefamembro SET statusAtribuicao = ? WHERE tarefaId = ? AND usuarioId = ?',
             [status, tarefaId, usuarioId]
         );
+        await recalcularStatus(tarefaId);
         return resultado.affectedRows > 0;
     },
 

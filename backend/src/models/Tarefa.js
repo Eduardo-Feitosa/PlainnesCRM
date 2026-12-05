@@ -11,8 +11,33 @@ const normaliza = (valor) =>
     return valor;
 };
 
+const STATUS_TAREFA = ['pendente', 'em andamento', 'concluida'];
+
 const modeloTarefa =
 {
+    STATUS_TAREFA,
+
+    recalcularStatus: async (tarefaId, poolOrConexao) =>
+    {
+        const conex = poolOrConexao || conexao;
+        await conex.query(
+            `UPDATE tarefas t
+             SET t.status = CASE
+                 WHEN NOT EXISTS (SELECT 1 FROM tarefamembro tm WHERE tm.tarefaId = t.id)
+                     THEN 'pendente'
+                 WHEN NOT EXISTS (SELECT 1 FROM tarefamembro tm WHERE tm.tarefaId = t.id
+                                    AND COALESCE(tm.statusAtribuicao, 'pendente') <> 'concluido')
+                     THEN 'concluida'
+                 WHEN EXISTS (SELECT 1 FROM tarefamembro tm WHERE tm.tarefaId = t.id
+                                AND tm.statusAtribuicao IN ('aceito', 'concluido'))
+                     THEN 'em andamento'
+                 ELSE 'pendente'
+             END
+             WHERE t.id = ?`,
+            [tarefaId]
+        );
+    },
+
     listarVisiveis: async (usuarioId, filtros) =>
     {
         const { equipeId, status, termo, apenasMinhas } = filtros || {};
@@ -31,11 +56,7 @@ const modeloTarefa =
 
         if (equipeId) { sql += ' AND t.equipeId = ?'; parametros.push(equipeId); }
         if (termo) { sql += ' AND t.nome LIKE ?'; parametros.push(`%${termo}%`); }
-        if (status)
-        {
-            sql += ' AND EXISTS (SELECT 1 FROM tarefamembro tmF WHERE tmF.tarefaId = t.id AND tmF.statusAtribuicao = ?)';
-            parametros.push(status);
-        }
+        if (status) { sql += ' AND t.status = ?'; parametros.push(status); }
         if (apenasMinhas)
         {
             sql += ' AND EXISTS (SELECT 1 FROM tarefamembro tmM WHERE tmM.tarefaId = t.id AND tmM.usuarioId = ?)';
@@ -69,6 +90,7 @@ const modeloTarefa =
             `INSERT INTO tarefas (nome, descricao, prazo, equipeId, criadoPor) VALUES (?, ?, ?, ?, ?)`,
             [nome, normaliza(descricao), normaliza(prazo), equipeId, criadoPor]
         );
+        await modeloTarefa.recalcularStatus(resultado.insertId, conex);
         return resultado.insertId;
     },
 
